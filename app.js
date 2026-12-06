@@ -195,7 +195,7 @@ const P = {
   play:'<path d="M7 4.5v15l12-7.5z"/>'
 };
 const icon = (k, cls = 'si') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k] || P.grid}</svg>`;
-const SPARK = (s = 22, c = '#e3242b') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1.5 4.5 13.5h6.2L9.5 22.5l9-12.5h-6.4z" fill="${c}"/></svg>`;
+const SPARK = (s = 22, c = '#fff') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1.5 4.5 13.5h6.2L9.5 22.5l9-12.5h-6.4z" fill="${c}"/></svg>`;
 const stars = n => `<span class="stars" aria-label="${n} из 3">${'★'.repeat(n)}<span class="dim">${'★'.repeat(3 - n)}</span></span>`;
 const ring = (v, max) => { const p = Math.min(1, v / max), r = 34, c = 2 * Math.PI * r;
   return `<svg class="ring" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="${r}" class="rbg"/><circle cx="42" cy="42" r="${r}" class="rfg" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}"/></svg>`; };
@@ -206,7 +206,7 @@ function toast(msg) { const el = document.getElementById('toast'); el.textConten
 const ROUTES = ['heute', 'weg', 'woerter', 'grammatik', 'ich', 'bericht'];
 const route = () => { const h = location.hash.slice(1); return ROUTES.includes(h) ? h : 'heute'; };
 const hashCode = () => { const m = location.hash.match(/^#t=([A-Za-z0-9-]+)/); return m ? cleanCode(m[1]) : ''; };
-let session = null;
+let session = null, djoin = false;
 const T = {code:'', data:null, state:'', at:0};
 async function teacherLoad() {
   T.state = 'busy'; render();
@@ -225,7 +225,7 @@ function render() {
     view.innerHTML = tc ? TEACH(!!hc && role !== 'teacher') : TJOIN();
     return;
   }
-  if (!role) { B.add('bare'); view.innerHTML = WELCOME(); return; }
+  if (!role) { B.add('bare'); view.innerHTML = djoin ? DJOIN() : WELCOME(); return; }
   head();
   if (session) { B.add('in-session'); view.innerHTML = SES[session.type](); after(); return; }
   const r = route();
@@ -241,13 +241,22 @@ window.addEventListener('hashchange', () => { session = null; render(); scrollTo
 
 /* ---------- приветствие и вход преподавателя ---------- */
 const WELCOME = () => `<div class="welcome">
-  <div class="logo-big">${SPARK(64, '#fff')}</div><h1>Funke</h1><p class="lead">Немецкий от A1 к A2: уроки, разговоры, слова и грамматика — понемногу каждый день.</p>
-  <button class="card who" data-act="role" data-r="student">${icon('ich', 'wi')}<span><b>Я учусь</b><em>Начать или продолжить занятия</em></span></button>
-  <button class="card who" data-act="role" data-r="teacher">${icon('grammatik', 'wi')}<span><b>Я преподаватель</b><em>Смотреть прогресс и ошибки ученика</em></span></button>
+  <div class="logo-big">${SPARK(64)}</div><h1>Funke</h1><p class="lead">Немецкий от A1 к A2: уроки, разговоры, слова и грамматика — понемногу каждый день.</p>
+  <button class="card who" data-act="dstart">${icon('ich', 'wi')}<span><b>Я Даник</b><em>Заниматься немецким</em></span></button>
+  <button class="card who" data-act="role" data-r="teacher">${icon('grammatik', 'wi')}<span><b>Я Алина</b><em>Смотреть прогресс и ошибки Даника</em></span></button>
+</div>`;
+const DJOIN = () => `<div class="welcome">
+  <div class="logo-big">${SPARK(56)}</div><h1>Привет, Даник!</h1>
+  <p class="lead">На этом устройстве вы ещё не занимались. Если уже начинали на другом телефоне или компьютере, введите свой код — его видно там во вкладке «Ich».</p>
+  <input id="codein" class="inp" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+  <button class="btn wide" data-act="djoin">Продолжить с кодом</button>
+  <button class="btn ghost wide" data-act="dnew">Я здесь впервые — начать с нуля</button>
+  <p class="mut">При первом запуске создаётся личный код. Без него никто не откроет ваш прогресс.</p>
+  <button class="link" data-act="tleave">Назад</button>
 </div>`;
 const TJOIN = () => `<div class="welcome">
-  <div class="logo-big">${SPARK(56, '#fff')}</div><h1>Кабинет преподавателя</h1>
-  <p class="lead">Введите код ученика. Его можно найти в приложении ученика: вкладка «Я» → «Преподаватель».</p>
+  <div class="logo-big">${SPARK(56)}</div><h1>Привет, Алина!</h1>
+  <p class="lead">Проще всего открыть ссылку, которую прислал Даник. Или введите его код — он есть в его приложении во вкладке «Ich».</p>
   <input id="tcin" class="inp" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
   <button class="btn wide" data-act="tjoin">Открыть прогресс</button>
   <button class="btn ghost wide" data-act="tleave">Назад</button>
@@ -310,7 +319,7 @@ function TEACH(preview) {
   else body = report(d);
   return `<div class="thead">${SPARK(28)}<div><b>${d ? esc(d.name || 'Ученик') : 'Ученик'} · прогресс</b><span>Код ${fmtCode(T.code)} · обновлено ${T.at ? ago(T.at) : '—'}</span></div>
     <button class="btn ghost sm" data-act="trefresh">${T.state === 'busy' ? '…' : 'Обновить'}</button></div>
-    ${preview ? '<p class="card soft">Так этот отчёт видит преподаватель. Изменить отсюда ничего нельзя.</p>' : ''}
+    ${preview ? '<p class="card soft">Так этот отчёт видит Алина. Изменить отсюда ничего нельзя.</p>' : ''}
     ${body}
     <div class="row c pad">${d ? '<button class="btn ghost" data-act="tai">Скопировать для ChatGPT</button>' : ''}${preview ? '<button class="btn" data-act="go" data-r="ich">← Вернуться к занятиям</button>' : '<button class="btn ghost" data-act="tleave">Выйти / другой код</button>'}</div>`;
 }
@@ -440,7 +449,7 @@ const standalone = navigator.standalone === true || (window.matchMedia && matchM
 
 /* ---------- занятия ---------- */
 const SES = {};
-const bar = p => `<div class="sbar"><button class="x" data-act="close" aria-label="Закрыть">✕</button><div class="prog"><i style="width:${Math.round(Math.min(1, p) * 100)}%"></i></div><span class="sam">${SPARK(16)}${S.xp}</span></div>`;
+const bar = p => `<div class="sbar"><button class="x" data-act="close" aria-label="Закрыть">✕</button><div class="prog"><i style="width:${Math.round(Math.min(1, p) * 100)}%"></i></div><span class="sam"><span class="bdg">${SPARK(15)}</span>${S.xp}</span></div>`;
 const wordsOf = t => t.replace(/[.,!?…]/g, '').split(' ').filter(Boolean);
 
 /* упражнения из фраз урока */
@@ -652,7 +661,10 @@ SES.art = () => {
 const ACT = {
   role(el) { role = el.dataset.r; lsSet(ROLE, role); if (role === 'student') { location.hash = '#heute'; syncAll(); } render(); scrollTo(0, 0); },
   tjoin() { const c = cleanCode(document.getElementById('tcin').value); if (!okCode(c)) { toast('Код — это 16 букв и цифр'); return; } lsSet(TCODE, c); T.code = ''; render(); },
-  tleave() { role = ''; lsSet(ROLE, null); lsSet(TCODE, null); T.code = ''; T.data = null; session = null; history.replaceState(null, '', location.pathname); render(); scrollTo(0, 0); },
+  dstart() { if (syncOn() || S.t) { ACT.role({dataset:{r:'student'}}); } else { djoin = true; render(); } },
+  dnew() { djoin = false; role = 'student'; lsSet(ROLE, role); newCode(); location.hash = '#heute'; render(); scrollTo(0, 0); },
+  djoin() { const c = cleanCode(document.getElementById('codein').value); if (!okCode(c)) { toast('Код — это 16 букв и цифр, например ABCD-EFGH-JKLM-NPQR'); return; } djoin = false; role = 'student'; lsSet(ROLE, role); location.hash = '#heute'; setCode(c, false); render(); },
+  tleave() { djoin = false; role = ''; lsSet(ROLE, null); lsSet(TCODE, null); T.code = ''; T.data = null; session = null; history.replaceState(null, '', location.pathname); render(); scrollTo(0, 0); },
   trefresh() { if (T.code) teacherLoad(); },
   tpreview() { location.hash = '#t=' + fmtCode(code); },
   go(el) { wordsTopic = ''; if (location.hash === '#' + el.dataset.r) { session = null; render(); } else location.hash = '#' + el.dataset.r; scrollTo(0, 0); },
@@ -729,6 +741,7 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'inp') { e.preventDefault(); ACT.check(); }
   else if (e.target.id === 'tcin') ACT.tjoin();
+  else if (e.target.id === 'codein' && djoin) ACT.djoin();
   else if (session && session.fb && !e.target.closest('button')) { e.preventDefault(); session.type === 'art' ? ACT.artnext() : ACT.weiter(); }
 });
 

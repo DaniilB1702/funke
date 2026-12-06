@@ -195,7 +195,7 @@ const P = {
   play:'<path d="M7 4.5v15l12-7.5z"/>'
 };
 const icon = (k, cls = 'si') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k] || P.grid}</svg>`;
-const SPARK = (s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1.5 4.5 13.5h6.2L9.5 22.5l9-12.5h-6.4z" fill="#e3242b"/></svg>`;
+const SPARK = (s = 22, c = '#e3242b') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1.5 4.5 13.5h6.2L9.5 22.5l9-12.5h-6.4z" fill="${c}"/></svg>`;
 const stars = n => `<span class="stars" aria-label="${n} из 3">${'★'.repeat(n)}<span class="dim">${'★'.repeat(3 - n)}</span></span>`;
 const ring = (v, max) => { const p = Math.min(1, v / max), r = 34, c = 2 * Math.PI * r;
   return `<svg class="ring" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="${r}" class="rbg"/><circle cx="42" cy="42" r="${r}" class="rfg" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}"/></svg>`; };
@@ -241,12 +241,12 @@ window.addEventListener('hashchange', () => { session = null; render(); scrollTo
 
 /* ---------- приветствие и вход преподавателя ---------- */
 const WELCOME = () => `<div class="welcome">
-  <div class="logo-big">${SPARK(64)}</div><h1>Funke</h1><p class="lead">Немецкий от A1 к A2: уроки, разговоры, слова и грамматика — понемногу каждый день.</p>
+  <div class="logo-big">${SPARK(64, '#fff')}</div><h1>Funke</h1><p class="lead">Немецкий от A1 к A2: уроки, разговоры, слова и грамматика — понемногу каждый день.</p>
   <button class="card who" data-act="role" data-r="student">${icon('ich', 'wi')}<span><b>Я учусь</b><em>Начать или продолжить занятия</em></span></button>
   <button class="card who" data-act="role" data-r="teacher">${icon('grammatik', 'wi')}<span><b>Я преподаватель</b><em>Смотреть прогресс и ошибки ученика</em></span></button>
 </div>`;
 const TJOIN = () => `<div class="welcome">
-  <div class="logo-big">${SPARK(56)}</div><h1>Кабинет преподавателя</h1>
+  <div class="logo-big">${SPARK(56, '#fff')}</div><h1>Кабинет преподавателя</h1>
   <p class="lead">Введите код ученика. Его можно найти в приложении ученика: вкладка «Я» → «Преподаватель».</p>
   <input id="tcin" class="inp" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
   <button class="btn wide" data-act="tjoin">Открыть прогресс</button>

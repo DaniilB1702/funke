@@ -15,7 +15,7 @@
 :root{--red:#e3242b;--red-d:#b5161c;--red-l:#fdecec;--ink:#111;--ink2:#2a2a2a;--g0:#fafafa;--g1:#f3f3f3;--g2:#e4e4e4;--g3:#c9c9c9;--mut:#6d6d6d;--r:16px;--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#fff;color:var(--ink);padding-bottom:calc(84px + var(--safe-b))}
+body{margin:0;font:16px/1.5 Futura,"Futura PT","Century Gothic","Avenir Next",Avenir,"Trebuchet MS",sans-serif;font-weight:500;letter-spacing:.005em;background:#fff;color:var(--ink);padding-bottom:calc(84px + var(--safe-b))}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:disabled{cursor:default}
 h1,h2{margin:0;line-height:1.15}
@@ -34,7 +34,7 @@ main{max-width:600px;margin:0 auto;padding:16px}
 body.teacher main{max-width:860px}
 /* вкладки */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--ink);display:flex;justify-content:space-around;padding:6px 4px calc(6px + var(--safe-b))}
-.tab{display:flex;flex-direction:column;align-items:center;gap:2px;color:#9a9a9a;font-size:11px;font-weight:600;padding:6px 8px;min-width:62px;border-radius:12px}
+.tab{text-decoration:none;text-transform:uppercase;letter-spacing:.06em;font-size:10px!important;display:flex;flex-direction:column;align-items:center;gap:2px;color:#9a9a9a;font-size:11px;font-weight:600;padding:6px 8px;min-width:62px;border-radius:12px}
 .tab svg{width:24px;height:24px}
 .tab[aria-current=page]{color:#fff}
 .tab[aria-current=page] svg{color:var(--red)}
@@ -56,7 +56,7 @@ button.card:active{transform:scale(.99)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>.btn{flex:1}
 .row.c{justify-content:center}
 .lead{color:var(--ink2);margin:6px 0 16px}
-.pt{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:6px}
+.pt{font-size:30px;font-weight:800;letter-spacing:.01em;margin-top:6px;text-transform:uppercase}
 .sh{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:22px 2px 10px;font-weight:700}
 .back{color:var(--mut);font-weight:600;padding:4px 0}
 .legend{font-size:14px;color:var(--mut);text-align:center;margin:18px 0}
@@ -250,6 +250,28 @@ textarea,select,input{font:inherit}
 #toast.on{opacity:1;transform:translateX(-50%)}
 @media (max-width:420px){.stats.four{grid-template-columns:repeat(2,1fr)}.gbar{grid-template-columns:1fr 1.2fr 40px}.gbar small{display:none}}
 @media (min-width:700px){.topics{grid-template-columns:1fr 1fr 1fr}}
+.intro p{margin:0 0 12px;font-size:16px;line-height:1.6}
+.intro .plan{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 0;font-size:13px}
+.intro .plan span{background:var(--g1);border-radius:8px;padding:4px 9px;font-weight:600}
+.intro .plan i{color:var(--red);font-style:normal}
+.read .rhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.read .rhead .mut{flex:1;font-size:13px;min-width:160px}
+.rs{margin:0;padding:8px 10px;border-left:3px solid transparent;border-radius:0 10px 10px 0;cursor:pointer}
+.rs:hover{background:var(--g0)}
+.rs .rde{display:block;font-size:17px;line-height:1.5}
+.rs .rru{display:none;color:var(--mut);font-size:14px;margin-top:3px}
+.rs.open{border-left-color:var(--red);background:var(--g0)}
+.rs.open .rru{display:block}
+.rq>p:first-child{margin:0 0 10px;font-weight:600;font-size:16px}
+.rqb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rqb .opt{text-align:center;font-weight:700;padding:11px}
+.rex{margin:10px 0 0;font-size:14px}
+.rex.bad b{color:var(--red)}
+.poolc{border-color:var(--ink)}
+.poolh{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.poolh em{display:block;font-style:normal;color:var(--mut);font-size:14px;margin-top:2px}
+.poolc .wl{margin:8px 0 4px}
+.poolc details summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0}
 </style>
 </head>
 <body>
@@ -267,8 +289,9 @@ textarea,select,input{font:inherit}
   <a class="tab" data-r="ich" href="#ich"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Ich</a>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="content.js?v=6"></script>
-<script src="content-more.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="content.js?v=7"></script>
+<script src="content-more.js?v=7"></script>
+<script src="content-read.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

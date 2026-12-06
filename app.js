@@ -17,7 +17,7 @@ const KEY = 'funke-state', ROLE = 'funke-role', CODE = 'funke-code', TCODE = 'fu
 const LOGMAX = 400;
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
-const blank = () => ({name:'Daniil', xp:0, days:{}, streak:0, last:null, cards:{}, lessons:{}, scenes:{}, drills:{}, art:{best:0, miss:{}}, log:[], goal:40, newPerDay:8, showRu:true, t:0});
+const blank = () => ({name:'Daniil', xp:0, days:{}, streak:0, last:null, cards:{}, lessons:{}, scenes:{}, drills:{}, art:{best:0, miss:{}}, pool:{}, poolDone:0, log:[], goal:40, newPerDay:8, showRu:true, t:0});
 const loadS = () => { try { const o = JSON.parse(lsGet(KEY) || 'null'); return o ? Object.assign(blank(), o) : blank(); } catch (e) { return blank(); } };
 let S = loadS();
 let role = lsGet(ROLE) || '';
@@ -45,6 +45,22 @@ function record(src, q, a, r, ok) {
   if (m) { const g = S.drills[m[1]] || (S.drills[m[1]] = {n:0, ok:0}); g.n++; if (ok) g.ok++; g.t = Date.now(); }
   save();
 }
+/* пул ошибок: всё, в чём ошибся, тренируется отдельно, пока не ответишь верно 2 раза подряд (в разных подходах) */
+const poolKey = it => norm(it.k === 'gap' ? it.q + '|' + it.a : it.k + ':' + it.de);
+function toPool(it) {
+  if (!it || !it.de) return;
+  const key = poolKey(it), p = S.pool[key];
+  if (p) { p.n++; p.ok = 0; p.t = Date.now(); } else S.pool[key] = {...it, n:1, ok:0, t:Date.now()};
+  const ks = Object.keys(S.pool);
+  if (ks.length > 150) ks.sort((a, b) => S.pool[a].t - S.pool[b].t).slice(0, ks.length - 150).forEach(k => delete S.pool[k]);
+}
+function poolHit(key, ok) {
+  const p = S.pool[key]; if (!p) return;
+  if (!ok) { p.n++; p.ok = 0; p.t = Date.now(); return; }
+  if (++p.ok >= 2) { delete S.pool[key]; S.poolDone = (S.poolDone || 0) + 1; }
+}
+const poolList = d => Object.entries((d || S).pool || {}).map(([key, p]) => ({...p, key})).sort((a, b) => b.n - a.n || b.t - a.t);
+const RD = id => (window.READ || {})[id] || {};
 
 /* ---------- синхронизация через Firestore (REST) ----------
    Прогресс лежит в документе families/<код> (поле p_danik). Тот же код открывает кабинет преподавателя. */
@@ -134,6 +150,7 @@ const srcLabel = s => {
   if (k === 's') return SC[id] ? 'Разговор «' + SC[id].t + '»' : 'Разговор';
   if (k === 'w') return 'Слова';
   if (k === 'a') return 'Артикли';
+  if (k === 'p') return 'Работа над ошибками';
   return s;
 };
 
@@ -295,7 +312,7 @@ function report(d) {
     return `<div class="gbar"><span>${esc(dr.t)}</span><div class="bar"><i style="width:${g ? p : 0}%" class="${p < 60 ? 'lo' : ''}"></i></div><b>${g ? p + '%' : '—'}</b><small>${g ? g.n + ' отв.' : ''}</small></div>`; }).join('');
   const weak = Object.entries(d.cards).filter(([id, c]) => W[id] && c.lapses >= 2).sort((a, b) => b[1].lapses - a[1].lapses).slice(0, 12);
   const amiss = Object.entries(d.art.miss || {}).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  const mist = d.log.filter(x => !x.ok).slice(-40).reverse();
+  const mist = d.log.filter(x => !x.ok).slice(-40).reverse(), pl = poolList(d);
   let lastDay = '';
   const mrows = mist.map(x => { const dk = new Date(x.t).toLocaleDateString('ru-RU', {weekday:'short', day:'numeric', month:'short'});
     const sep = dk !== lastDay ? `<li class="mday">${dk}</li>` : ''; lastDay = dk;
@@ -315,6 +332,9 @@ function report(d) {
   ${weak.length ? `<div class="card"><b>Трудные слова</b> <span class="mut">(забывал 2+ раза)</span><ul class="chips">${weak.map(([id, c]) => `<li>${art(W[id].de)} <span class="mut">${esc(W[id].ru)} · ${c.lapses}×</span></li>`).join('')}</ul></div>` : ''}
   <div class="card"><b>Игра «der, die, das»</b>: лучший результат ${d.art.best || 0}/15
    ${amiss.length ? `<ul class="chips">${amiss.map(([w, n]) => `<li>${art(w)} <span class="mut">ошибок: ${n}</span></li>`).join('')}</ul>` : ''}</div>
+  <h2 class="sh">Работа над ошибками</h2>
+  <div class="card"><b>Сейчас в списке: ${pl.length}</b> <span class="mut">· исправлено: ${d.poolDone || 0}</span>${pl.length ? `<ul class="chips">${pl.slice(0, 20).map(p => `<li>${p.k === 'art' ? art(p.de) : esc(p.de)} <span class="mut">${esc(p.ru)}${p.n > 1 ? ' · ' + p.n + '×' : ''}</span></li>`).join('')}</ul>` : ''}
+   <p class="mut">Фразы и слова, в которых были ошибки. Уходят из списка после двух верных ответов подряд.</p></div>
   <h2 class="sh">Последние ошибки</h2>
   ${mrows ? `<ul class="card mlist">${mrows}</ul>` : '<p class="mut">Ошибок пока нет.</p>'}`;
 }
@@ -353,6 +373,9 @@ function aiSummary(d) {
   if (weak.length) L.push('Трудные слова: ' + weak.map(([id, c]) => `${W[id].de} (${W[id].ru}) — забыл ${c.lapses}×`).join('; '));
   const am = Object.entries(d.art.miss || {}).sort((a, b) => b[1] - a[1]).slice(0, 15);
   if (am.length) L.push('Путаю артикли: ' + am.map(([w, n]) => `${w} (${n}×)`).join(', '));
+  const pl = poolList(d);
+  L.push('', `## Список «работа над ошибками»: ${pl.length} (уже исправлено ${d.poolDone || 0})`);
+  pl.slice(0, 30).forEach(p => L.push(`- ${p.de} — ${p.ru}${p.n > 1 ? ` (ошибок: ${p.n})` : ''}`));
   const mist = d.log.filter(x => !x.ok).slice(-40);
   if (mist.length) { L.push('', '## Последние ошибки (задание → мой ответ → правильно)'); mist.forEach(x => L.push(`- [${srcLabel(x.s)}] ${x.q} → «${x.a}» → «${x.r}»`)); }
   L.push('', 'Начни с короткого разбора: какие у меня 3 главные слабые темы и что повторить в первую очередь.');
@@ -369,7 +392,7 @@ const SCR = {
 heute() {
   const t = dd().xp, due = dueIds().length, nl = newLeft(), nx = nextLesson(), ps = pendingScene();
   const g = C.grammar[Math.floor(Date.now() / 864e5) % C.grammar.length];
-  const st = streakOf(S);
+  const st = streakOf(S), pl = poolList();
   return `
   <section class="hero">
     <div class="hero-t"><div><h1>Hallo, ${esc(S.name || 'Daniil')}!</h1><p>${t >= S.goal ? 'Цель на сегодня выполнена. Super gemacht!' : 'Немного немецкого каждый день — и всё встанет на место.'}</p></div></div>
@@ -379,9 +402,10 @@ heute() {
   ${isIOS && !standalone ? `<section class="card warnbox"><b>Чтобы прогресс не потерялся</b><p>Откройте страницу в <b>Safari</b> → «Поделиться» → <b>«На экран Домой»</b> и занимайтесь через иконку. Во встроенных браузерах мессенджеров прогресс не сохраняется.</p></section>` : ''}
   <h2 class="sh">На сегодня</h2>
   ${ps ? `<button class="card task hi" data-act="scene" data-id="${ps.id}"><span class="tico">${icon(ps.icon)}</span><span><small>Разговор · урок уже пройден</small><b>${esc(SC[ps.id].t)}</b><em>${esc(SC[ps.id].ru)}</em></span>${stars(0)}</button>` : ''}
-  ${nx ? `<button class="card task ${ps ? '' : 'hi'}" data-act="lesson" data-id="${nx.id}"><span class="tico">${icon(nx.icon)}</span><span><small>${Object.keys(S.lessons).length ? 'Следующий урок' : 'Первый урок'}</small><b>${esc(nx.t)}</b><em>${esc(nx.ru)}</em><span class="steps">${nx.drills ? 'Правило → Упражнения' : `Фразы → Правило → Упражнения${SC[nx.id] ? ' → Разговор' : ''}`}</span></span></button>`
+  ${nx ? `<button class="card task ${ps ? '' : 'hi'}" data-act="lesson" data-id="${nx.id}"><span class="tico">${icon(nx.icon)}</span><span><small>${Object.keys(S.lessons).length ? 'Следующий урок' : 'Первый урок'}</small><b>${esc(nx.t)}</b><em>${esc(nx.ru)}</em><span class="steps">${nx.drills ? 'Правило → Упражнения' : `Фразы → Правило${RD(nx.id).text ? ' → Текст' : ''} → Упражнения${SC[nx.id] ? ' → Разговор' : ''}`}</span></span></button>`
      : `<div class="card soft"><b>Все уроки пройдены!</b> Повторяйте разговоры и грамматику — и смело переходите к A2.</div>`}
   <button class="card task" data-act="words"><span class="tico num">${due + nl}</span><span><small>Слова</small><b>${due ? `Повторить: ${due}` : 'Повторений нет'}${nl ? ` · новых: ${nl}` : ''}</b><em>${learnedOf(S)} выучено из ${WORDS.length}</em></span></button>
+  ${pl.length ? `<button class="card task" data-act="pool"><span class="tico num">${pl.length}</span><span><small>Работа над ошибками</small><b>Повторить ошибки</b><em>Фраза уходит из списка после двух верных ответов подряд</em></span></button>` : ''}
   <button class="card task" data-act="art"><span class="tico arts"><i class="a-der">der</i></span><span><small>Игра</small><b>der, die или das?</b><em>15 слов · лучший результат ${S.art.best}/15</em></span></button>
   ${!syncOn() ? `<button class="card task" data-act="go" data-r="ich"><span class="tico">${icon('user')}</span><span><small>Преподаватель</small><b>Подключить Алину</b><em>Включите синхронизацию — и она увидит ваш прогресс и ошибки</em></span></button>` : ''}
   <h2 class="sh">Правило дня</h2>
@@ -389,7 +413,7 @@ heute() {
 },
 weg() {
   const hot = (pendingScene() || nextLesson() || {}).id;
-  return `<h1 class="pt">Der Weg</h1><p class="lead">Повторяем A1 с самого начала. Урок — это фразы, короткое правило и упражнения; после многих уроков есть разговор.</p>` +
+  return `<h1 class="pt">Der Weg</h1><p class="lead">Повторяем A1 с самого начала. Урок — это вступление, фразы, короткое правило, текст для чтения и упражнения; после многих уроков есть разговор.</p>` +
   C.chapters.map((ch, ci) => `<section class="chap"><div class="chh"><span class="chn">${ci + 1}</span><div><b>${esc(ch.t)}</b><span>${esc(ch.ru)}</span></div></div>
    <div class="trail">${ch.lessons.map(id => { const l = LBY[id], r = S.lessons[id], sc = SC[id];
      return `<div class="node ${r ? 'done' : ''} ${hot === id ? 'next' : ''}"><button class="nmain" data-act="lesson" data-id="${id}"><span class="disc">${r ? '✓' : icon(l.icon, 'ni')}</span><span class="nl"><b>${esc(l.t)}</b><em>${esc(l.ru)}</em><span class="steps">${l.drills ? 'грамматика' : 'урок'}${r ? ` · ${r.best}%` : ''}</span></span></button>
@@ -401,8 +425,12 @@ woerter() {
     <button class="btn big" data-act="words" data-topic="${t.id}">Учить эту тему</button>
     <ul class="wl">${t.words.map((w, i) => { const c = S.cards[t.id + i]; const st = !c ? 'new' : c.ivl >= 7 ? 'ok' : 'lrn';
       return `<li><span class="dot ${st}" title="${st === 'new' ? 'новое' : st === 'ok' ? 'выучено' : 'учится'}"></span><b>${art(w[0])}</b>${sayBtn(w[0])}<span>${esc(w[1])}</span></li>`; }).join('')}</ul>`; }
-  const due = dueIds().length, l = learnedOf(S);
+  const due = dueIds().length, l = learnedOf(S), pl = poolList();
+  const pli = p => `<li><b>${p.k === 'art' ? art(p.de) : esc(p.de)}</b>${sayBtn(p.de)}<span>${esc(p.ru)}${p.n > 1 ? ` · ${p.n}×` : ''}</span></li>`;
   return `<h1 class="pt">Wörter</h1><p class="lead">Карточки возвращаются тогда, когда вы начинаете их забывать. Существительные учим сразу с артиклем.</p>
+  <section class="card poolc"><div class="poolh"><div><b>Работа над ошибками</b><em>${pl.length ? `${pl.length} — всё, в чём вы ошиблись в уроках, разговорах, словах и артиклях` : 'Пока пусто. Сюда попадает всё, в чём вы ошибаетесь, — чтобы потом отточить.'}</em></div>${pl.length ? '<button class="btn" data-act="pool">Тренировать</button>' : ''}</div>
+   ${pl.length ? `<ul class="wl">${pl.slice(0, 6).map(pli).join('')}</ul>${pl.length > 6 ? `<details><summary>Показать все (${pl.length})</summary><ul class="wl">${pl.slice(6).map(pli).join('')}</ul></details>` : ''}` : ''}
+   ${S.poolDone ? `<small class="mut">Уже исправлено: ${S.poolDone}</small>` : ''}</section>
   <div class="stats"><div><b>${l}</b><span>выучено</span></div><div><b>${Object.keys(S.cards).length - l}</b><span>учится</span></div><div><b>${due}</b><span>повторить</span></div></div>
   <button class="btn big" data-act="words">${due ? `Повторить ${due} и новые` : newLeft() ? 'Учить новые слова' : 'На сегодня всё — можно ещё'}</button>
   <p class="legend"><span class="a-der">der</span> мужской · <span class="a-die">die</span> женский · <span class="a-das">das</span> средний</p>
@@ -467,12 +495,12 @@ function exFromItems(l) {
   const extra = it => shuffle(its.filter(x => x !== it).flatMap(x => wordsOf(x.de)).filter(w => !wordsOf(it.de).some(y => y.toLowerCase() === w.toLowerCase()))).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2);
   const src = 'l:' + l.id;
   return shuffle(its.map((it, i) => {
-    const n = wordsOf(it.de).length;
-    if (it.u) return {k:'mc', src, q:it.de, sub:'Что это значит?', say:it.de, a:it.ru, opts:shuffle([it.ru, ...others(it, x => x.ru)])};
+    const n = wordsOf(it.de).length, pi = {k:'say', de:it.de, ru:it.ru};
+    if (it.u) return {pi, k:'mc', src, q:it.de, sub:'Что это значит?', say:it.de, a:it.ru, opts:shuffle([it.ru, ...others(it, x => x.ru)])};
     const kind = n >= 3 && i % 3 === 0 ? 'build' : i % 3 === 1 ? 'mcr' : n <= 6 ? 'type' : 'build';
-    if (kind === 'build') return {k:'build', src, ru:it.ru, a:it.de, tiles:shuffle([...wordsOf(it.de), ...extra(it)])};
-    if (kind === 'mcr') return {k:'mc', src, q:it.ru, sub:'Как это по-немецки?', a:it.de, opts:shuffle([it.de, ...others(it, x => x.de)])};
-    return {k:'type', src, ru:it.ru, a:it.de, acc:[it.de]};
+    if (kind === 'build') return {pi, k:'build', src, ru:it.ru, a:it.de, tiles:shuffle([...wordsOf(it.de), ...extra(it)])};
+    if (kind === 'mcr') return {pi, k:'mc', src, q:it.ru, sub:'Как это по-немецки?', a:it.de, opts:shuffle([it.de, ...others(it, x => x.de)])};
+    return {pi, k:'type', src, ru:it.ru, a:it.de, acc:[it.de]};
   }));
 }
 function exFromDrill(id, n = 10) {
@@ -482,18 +510,32 @@ function exFromDrill(id, n = 10) {
 function mkDrill(it, id) {
   const src = 'd:' + id;
   if (it.b) { const pool = Object.values(C.drills).flatMap(d => d.items.filter(x => x.b && x !== it)).flatMap(x => wordsOf(x.b));
-    return {k:'build', src, ru:it.ru, a:it.b, tiles:shuffle([...wordsOf(it.b), ...shuffle(pool.filter(w => !wordsOf(it.b).includes(w))).slice(0, 2)])}; }
-  return {k:'gap', src, q:it.q, ru:it.ru, a:it.a, opts:shuffle(it.o)};
+    return {pi:{k:'say', de:it.b, ru:it.ru}, k:'build', src, ru:it.ru, a:it.b, tiles:shuffle([...wordsOf(it.b), ...shuffle(pool.filter(w => !wordsOf(it.b).includes(w))).slice(0, 2)])}; }
+  return {pi:{k:'gap', de:it.q.replace('___', it.a), q:it.q, a:it.a, o:it.o, ru:it.ru}, k:'gap', src, q:it.q, ru:it.ru, a:it.a, opts:shuffle(it.o)};
 }
 function startLesson(id) {
   const l = LBY[id];
-  session = {type:'lesson', l, stage:l.drills ? 'rule' : 'learn', i:0, ex:[], ei:0, first:0, total:0, earned:0, fb:null, picked:[]};
-  render(); scrollTo(0, 0); if (!l.drills) speak(l.items[0].de);
+  const intro = !!RD(id).intro;
+  session = {type:'lesson', l, stage:intro ? 'intro' : l.drills ? 'rule' : 'learn', i:0, ex:[], ei:0, first:0, total:0, earned:0, fb:null, picked:[], rq:{}, open:{}, all:false};
+  render(); scrollTo(0, 0); if (!intro && !l.drills) speak(l.items[0].de);
 }
 function startPractice() { const s = session; s.ex = s.l.drills ? exFromDrill(s.l.drills, 12) : exFromItems(s.l); s.ei = 0; s.stage = 'practice'; render(); scrollTo(0, 0); }
 function startDrill(id) {
   const ex = id === 'mix' ? shuffle(Object.keys(C.drills).flatMap(k => C.drills[k].items.map(it => mkDrill(it, k)))).slice(0, 12) : exFromDrill(id, 12);
   session = {type:'lesson', free:id, l:{t:id === 'mix' ? 'Смешанная тренировка' : C.drills[id].t, ru:'тренировка'}, stage:'practice', ex, ei:0, first:0, total:0, earned:0, fb:null, picked:[]};
+  render(); scrollTo(0, 0);
+}
+function mkPoolEx(p) {
+  const base = {src:'p', pool:true, pkey:p.key};
+  if (p.k === 'art') { const [a, ...r] = p.de.split(' '); return {...base, k:'gap', q:'___ ' + r.join(' '), a, ru:p.ru, opts:['der', 'die', 'das']}; }
+  if (p.k === 'gap') return {...base, k:'gap', q:p.q, a:p.a, ru:p.ru, opts:shuffle(p.o && p.o.length ? p.o : [p.a])};
+  if (wordsOf(p.de).length <= 5) return {...base, k:'type', ru:p.ru, a:p.de, acc:p.acc || [p.de]};
+  const extra = shuffle(Object.values(S.pool).filter(x => x.k === 'say' && x.de !== p.de).flatMap(x => wordsOf(x.de)).filter(w => !wordsOf(p.de).includes(w))).slice(0, 2);
+  return {...base, k:'build', ru:p.ru, a:p.de, tiles:shuffle([...wordsOf(p.de), ...extra])};
+}
+function startPool() {
+  const L = poolList(); if (!L.length) { toast('Ошибок для тренировки пока нет'); return; }
+  session = {type:'lesson', free:'pool', l:{t:'Работа над ошибками', ru:'тренировка'}, stage:'practice', ex:shuffle(L.slice(0, 15)).map(mkPoolEx), ei:0, first:0, total:0, earned:0, fb:null, picked:[]};
   render(); scrollTo(0, 0);
 }
 function exAnswer(given) {
@@ -504,6 +546,7 @@ function exAnswer(given) {
   else ok = given === e.a;
   if (!e.retry) { s.total++; if (ok) s.first++; }
   if (!ok && !e.retry) s.ex.push({...e, retry:true, opts:e.opts && shuffle(e.opts), tiles:e.tiles && shuffle(e.tiles)});
+  if (e.pool) { if (!e.retry) poolHit(e.pkey, ok); } else if (!ok && !e.retry) toPool(e.pi);
   record(e.src, e.q ? e.q + (e.ru && e.k === 'gap' ? ' (' + e.ru + ')' : '') : e.ru, given, right, ok);
   if (ok) { const pts = e.retry ? 3 : 10; s.earned += pts; earn(pts); }
   s.fb = {ok, right, how, given, tip};
@@ -541,6 +584,22 @@ function exView() {
 }
 SES.lesson = () => {
   const s = session, l = s.l;
+  if (s.stage === 'intro') {
+    const r = RD(l.id), plan = l.drills ? ['Правило', 'Упражнения'] : ['Фразы', 'Правило', ...(r.text ? ['Текст'] : []), 'Упражнения', ...(SC[l.id] ? ['Разговор'] : [])];
+    return `<div class="ses">${bar(.02)}<div class="stitle">${icon(l.icon || 'grammatik')}<b>${esc(l.t)}</b><span>${esc(l.ru)} · Worum geht's?</span></div>
+     <div class="card intro"><p>${r.intro}</p><p class="plan">${plan.map(x => `<span>${x}</span>`).join('<i>→</i>')}</p></div>
+     <div class="tray"><button class="btn big" data-act="lstart">Los geht's!</button></div></div>`;
+  }
+  if (s.stage === 'read') {
+    const r = RD(l.id), nq = Object.keys(s.rq).length;
+    return `<div class="ses">${bar(.42)}<div class="stitle">${icon('woerter')}<b>Lesen</b><span>${esc(l.t)} · текст</span></div>
+     <div class="card read"><div class="rhead"><span class="mut">Нажмите на предложение — будет перевод и озвучка</span><button class="btn ghost sm" data-act="rall">▶ Весь текст</button><button class="btn ghost sm" data-act="rtr">${s.all ? 'Скрыть перевод' : 'Перевод'}</button></div>
+      ${r.text.map(([de, ru], i) => `<p class="rs ${s.all || s.open[i] ? 'open' : ''}" data-act="rs" data-i="${i}"><span class="rde">${esc(de)}</span><span class="rru">${esc(ru)}</span></p>`).join('')}</div>
+     <h2 class="sh">Richtig oder falsch?</h2>
+     ${r.q.map(([t, v, ex], i) => { const a = s.rq[i], done = a !== undefined;
+       return `<div class="card rq"><p>${esc(t)}</p><div class="rqb">${[true, false].map(b => `<button class="opt ${done ? (b === v ? 'right' : a === b ? 'wrong' : '') : ''}" data-act="rqa" data-i="${i}" data-v="${b ? 1 : 0}" ${done ? 'disabled' : ''}>${b ? 'Richtig' : 'Falsch'}</button>`).join('')}</div>${done ? `<p class="rex ${a === v ? 'good' : 'bad'}"><b>${a === v ? 'Верно.' : 'Не совсем.'}</b> ${esc(ex || '')}</p>` : ''}</div>`; }).join('')}
+     <div class="tray"><button class="btn big" data-act="practice">${nq < r.q.length ? 'Пропустить вопросы → упражнения' : 'К упражнениям'}</button></div></div>`;
+  }
   if (s.stage === 'learn') {
     const it = l.items[s.i], last = s.i === l.items.length - 1;
     return `<div class="ses">${bar(s.i / l.items.length * .35)}<div class="stitle">${icon(l.icon)}<b>${esc(l.t)}</b><span>${esc(l.ru)} · фраза ${s.i + 1} из ${l.items.length}</span></div>
@@ -550,13 +609,13 @@ SES.lesson = () => {
   if (s.stage === 'rule') {
     const g = ruleOf(l);
     return `<div class="ses">${bar(l.drills ? .1 : .4)}<div class="stitle">${icon('grammatik')}<b>${esc(g.t)}</b><span>${esc(g.ru)}</span></div>
-     <div class="card rb">${g.html}</div><div class="tray"><button class="btn big" data-act="practice">К упражнениям</button></div></div>`;
+     <div class="card rb">${g.html}</div><div class="tray">${!l.drills && RD(l.id).text ? '<button class="btn big" data-act="lread">Дальше: текст для чтения</button>' : '<button class="btn big" data-act="practice">К упражнениям</button>'}</div></div>`;
   }
   if (s.stage === 'practice') return `<div class="ses">${bar((s.free ? 0 : .45) + (s.free ? 1 : .55) * s.ei / s.ex.length)}<div class="stitle">${icon(s.free ? 'grid' : l.icon)}<b>${esc(l.t)}</b><span>задание ${Math.min(s.ei + 1, s.ex.length)} из ${s.ex.length}</span></div><div class="ex">${exView()}</div></div>`;
   const sc = !s.free && SC[l.id];
-  return `<div class="ses">${bar(1)}<div class="tray fin"><div class="bigscore">${s.score}%</div><p><b>${s.free ? 'Тренировка завершена' : 'Урок пройден!'}</b> С первой попытки: ${s.first} из ${s.total}. Искр: +${s.earned}</p>
+  return `<div class="ses">${bar(1)}<div class="tray fin"><div class="bigscore">${s.score}%</div><p><b>${s.free ? 'Тренировка завершена' : 'Урок пройден!'}</b> С первой попытки: ${s.first} из ${s.total}. Искр: +${s.earned}</p>${s.free === 'pool' ? `<p class="mut">${poolList().length ? 'В списке ошибок осталось: ' + poolList().length + '. Фраза уходит после двух верных ответов подряд.' : 'Список ошибок пуст. Sehr gut!'}</p>` : ''}
    <div class="row c">${sc ? `<button class="btn" data-act="scene" data-id="${l.id}">Разговор: ${esc(SC[l.id].t)}</button>` : ''}
-   ${s.free ? `<button class="btn" data-act="${s.free === 'mix' ? 'mix' : 'drill'}" data-id="${s.free}">Ещё раз</button>` : ''}
+   ${s.free && (s.free !== 'pool' || poolList().length) ? `<button class="btn" data-act="${s.free === 'mix' ? 'mix' : s.free === 'pool' ? 'pool' : 'drill'}" data-id="${s.free}">Ещё раз</button>` : ''}
    <button class="btn ghost" data-act="close">${sc ? 'Позже' : 'Готово'}</button></div></div></div>`;
 };
 
@@ -585,7 +644,7 @@ function stepScene() {
 }
 const fillSample = (st, v) => v.replace(/\*/g, st.fill || S.name || 'Daniil');
 function sfail(input) {
-  const s = session; if (s.first) { s.mist++; record('s:' + s.sc.id, s.sc.steps[s.i].task, input, fillSample(s.sc.steps[s.i], s.sc.steps[s.i].say[0]), false); }
+  const s = session; if (s.first) { const st = s.sc.steps[s.i]; toPool({k:'say', de:fillSample(st, st.say[0]), ru:st.task, acc:st.say}); s.mist++; record('s:' + s.sc.id, s.sc.steps[s.i].task, input, fillSample(s.sc.steps[s.i], s.sc.steps[s.i].say[0]), false); }
   s.first = false; s.picked = [];
 }
 function scheck(input) {
@@ -684,6 +743,17 @@ const ACT = {
   lnext() { const s = session; if (s.i < s.l.items.length - 1) { s.i++; render(); speak(s.l.items[s.i].de); } else { s.stage = 'rule'; render(); scrollTo(0, 0); } },
   lprev() { const s = session; if (s.i > 0) { s.i--; render(); } },
   practice() { startPractice(); },
+  lstart() { const s = session; s.stage = s.l.drills ? 'rule' : 'learn'; render(); scrollTo(0, 0); if (!s.l.drills) speak(s.l.items[0].de); },
+  lread() { session.stage = 'read'; render(); scrollTo(0, 0); },
+  rs(el) { const s = session, i = +el.dataset.i; s.open[i] = !s.open[i]; render(); if (s.open[i] || s.all) speak(RD(s.l.id).text[i][0].replace(/[„“–]/g, ' ')); },
+  rall() { speak(RD(session.l.id).text.map(x => x[0]).join(' ').replace(/[„“–]/g, ' ')); },
+  rtr() { session.all = !session.all; render(); },
+  rqa(el) {
+    const s = session, i = +el.dataset.i, v = el.dataset.v === '1', q = RD(s.l.id).q[i]; if (s.rq[i] !== undefined) return;
+    s.rq[i] = v; const ok = v === q[1];
+    record('l:' + s.l.id, 'Текст: ' + q[0], v ? 'Richtig' : 'Falsch', q[1] ? 'Richtig' : 'Falsch', ok);
+    if (ok) { s.earned += 3; earn(3); } render();
+  },
   opt(el) { const e = session.ex[session.ei]; exAnswer(e.opts[+el.dataset.i]); },
   pick(el) { const s = session, i = +el.dataset.i; if (s.type === 'scene') { s.picked.push(i); } else if (!s.picked.includes(i)) s.picked.push(i); render(); },
   unpick(el) { session.picked.splice(+el.dataset.i, 1); render(); },
@@ -707,7 +777,7 @@ const ACT = {
   flip() { session.flip = true; render(); },
   rate(el) {
     const s = session, id = s.q[s.i], g = +el.dataset.g;
-    rate(id, g); if (g === 0) { s.q.push(id); record('w', W[id].ru, '(не вспомнил)', W[id].de, false); }
+    rate(id, g); if (g === 0) { s.q.push(id); toPool({k:'say', de:W[id].de, ru:W[id].ru}); record('w', W[id].ru, '(не вспомнил)', W[id].de, false); }
     const pts = g ? 2 : 1; s.earned += pts; earn(pts);
     s.i++; s.flip = false; render();
   },
@@ -715,12 +785,13 @@ const ACT = {
   artans(el) {
     const s = session, w = s.q[s.i], a = w.de.split(' ')[0], g = el.dataset.a, ok = g === a;
     if (ok) { s.ok++; s.run++; const pts = s.run >= 5 ? 4 : 2; s.earned += pts; earn(pts); record('a', w.de, g, w.de, true); }
-    else { s.run = 0; S.art.miss[w.de] = (S.art.miss[w.de] || 0) + 1; record('a', w.de.split(' ').slice(1).join(' ') + ' (' + w.ru + ')', g, w.de, false); }
+    else { s.run = 0; S.art.miss[w.de] = (S.art.miss[w.de] || 0) + 1; toPool({k:'art', de:w.de, ru:w.ru}); record('a', w.de.split(' ').slice(1).join(' ') + ' (' + w.ru + ')', g, w.de, false); }
     s.fb = {ok, given:g}; render(); speak(w.de);
   },
   artnext() { const s = session; s.fb = null; s.i++; if (s.i >= s.q.length) { S.art.best = Math.max(S.art.best, s.ok); save(); } render(); },
   drill(el) { startDrill(el.dataset.id); },
   mix() { startDrill('mix'); },
+  pool() { startPool(); },
   saveset() {
     S.name = document.getElementById('nm').value.trim().slice(0, 30) || 'Daniil';
     S.goal = +document.getElementById('goal').value; S.newPerDay = +document.getElementById('npd').value; S.showRu = document.getElementById('sr').checked;

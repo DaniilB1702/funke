@@ -1,5 +1,5 @@
-const CACHE = 'funke-v5';
-const FILES = ['./', 'index.html', 'app.js?v=5', 'content.js?v=5', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
+const CACHE = 'funke-v6';
+const FILES = ['./', 'index.html', 'app.js?v=6', 'content.js?v=6', 'content-more.js?v=6', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

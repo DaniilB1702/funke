@@ -109,7 +109,7 @@ const G = Object.fromEntries(C.grammar.map(g => [g.id, g]));
 const ruleOf = l => G[l.rule];
 const WORDS = []; C.topics.forEach(t => t.words.forEach((w, i) => WORDS.push({id:t.id + i, de:w[0], ru:w[1], topic:t.id})));
 const W = Object.fromEntries(WORDS.map(w => [w.id, w]));
-const NOUNS = WORDS.filter(w => /^(der|die|das) /.test(w.de) && w.de !== 'die Eltern');
+const NOUNS = WORDS.filter(w => /^(der|die|das) /.test(w.de) && w.de !== 'die Eltern' && !/\(мн\.\)/.test(w.ru));
 const nextLesson = () => ORDER.find(l => !S.lessons[l.id]);
 const pendingScene = () => ORDER.find(l => S.lessons[l.id] && SC[l.id] && !S.scenes[l.id]);
 const now = () => Date.now();
@@ -190,6 +190,14 @@ const P = {
   train:'<rect x="5.5" y="3" width="13" height="14" rx="3"/><path d="M5.5 11h13M9 21l1.5-4M15 21l-1.5-4"/><circle cx="9" cy="14" r=".8"/><circle cx="15" cy="14" r=".8"/>',
   doctor:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  shirt:'<path d="M8 3 3.5 6l2 4H8v11h8V10h2.5l2-4L16 3a4 4 0 0 1-8 0z"/>',
+  sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  fork:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 3c-2 0-3 2.5-3 6s1.5 4 3 4v8"/>',
+  gift:'<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8.5h14V12M12 8v12.5M12 8c-1-3-5.5-4-5.5-1.5S12 8 12 8zM12 8c1-3 5.5-4 5.5-1.5S12 8 12 8z"/>',
+  briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v2M3 12.5h18"/>',
+  key:'<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3M16 7l2.5 2.5M18.5 4.5 21 7"/>',
+  doc:'<path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7.5h5M9 12h7M9 15.5h7M9 19h4"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   bolt:'<path d="M13 2 5 13.5h6L10 22l8-11.5h-6z"/>',
   flame:'<path d="M12 2.5c1 4 6 6 6 11.5a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-8.5z"/>',
   play:'<path d="M7 4.5v15l12-7.5z"/>'

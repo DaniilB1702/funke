@@ -130,7 +130,10 @@ const ruleOf = l => G[l.rule];
 const BASE_TOPICS = new Set(C.topics.map(t => t.id));
 (window.TOPICS2 || []).forEach(t => C.topics.push({id:t.id, t:t.t, ru:t.ru, lv:'A2', words:t.src.trim().split('\n').map(l => { const f = l.split('|'); return [f[0], f[2], f[1], f[3], f[4]]; })}));
 const bare = de => de.replace(/^(der|die|das|sich) /, '');
-const WORDS = []; C.topics.forEach(t => t.words.forEach((w, i) => WORDS.push({id:t.id + i, de:w[0], ru:w[1], topic:t.id, f:w[2] || (window.FORMS || {})[bare(w[0])] || '', ex:w[3] || '', exr:w[4] || ''})));
+const EXM = {}; // примеры из examples-*.js: «тема|слово» → [пример, перевод]
+Object.entries(window.EXS || {}).forEach(([t, s]) => s.trim().split('\n').forEach(l => { const [w, x, r] = l.split('|'); EXM[t + '|' + w] = [x, r]; }));
+const exOf = (t, w) => w[3] ? [w[3], w[4] || ''] : EXM[t.id + '|' + w[0]] || ['', ''];
+const WORDS = []; C.topics.forEach(t => t.words.forEach((w, i) => WORDS.push({id:t.id + i, de:w[0], ru:w[1], topic:t.id, f:w[2] || (window.FORMS || {})[bare(w[0])] || '', ex:exOf(t, w)[0], exr:exOf(t, w)[1]})));
 const W = Object.fromEntries(WORDS.map(w => [w.id, w]));
 const isNoun = w => /^(der|die|das) /.test(w.de);
 const NOUNS = WORDS.filter(w => isNoun(w) && w.de !== 'die Eltern' && !/\(мн\.\)/.test(w.ru) && !/ (Deutsche|USA|Niederlande)$/.test(w.de));
@@ -590,13 +593,35 @@ function startPool() {
   session = {type:'lesson', free:'pool', l:{t:'Работа над ошибками', ru:'тренировка'}, stage:'practice', ex:shuffle(L.slice(0, 15)).map(mkPoolEx), ei:0, first:0, total:0, earned:0, fb:null, picked:[]};
   render(); scrollTo(0, 0);
 }
+/* другой верный порядок слов: глагол остаётся вторым, на первое место выходит время, место или подлежащее */
+const O_ADV = new Set('heute gestern morgen übermorgen vorgestern jetzt hier dort abends morgens mittags nachts vormittags nachmittags montags dienstags freitags samstags sonntags manchmal meistens damals neulich bald später danach zuerst endlich leider vielleicht natürlich wahrscheinlich hoffentlich täglich'.split(' '));
+const O_PRE = new Set('in im am an auf aus bei beim mit nach von vom vor zu zum zur um über unter hinter neben seit ohne für zwischen'.split(' '));
+const O_DET = /^(der|die|das|dieser|diese|dieses|viele|(ein|kein|mein|dein|sein|ihr|unser|euer)e?)$/, O_PRO = new Set('ich du er sie es wir ihr man'.split(' '));
+function chunkAt(w, i) { /* длина и вид группы слов, начинающейся с i */
+  const lc = x => (x || '').toLowerCase(), noun = x => /^[A-ZÄÖÜ]/.test(x || ''), t = lc(w[i]);
+  if (O_ADV.has(t) && (!i || !noun(w[i]) || lc(w[i - 1]) === 'heute')) return t === 'heute' && ['morgen', 'abend'].includes(lc(w[i + 1])) ? [2, 'x'] : [1, 'x'];
+  if (O_PRO.has(t)) return [1, 's'];
+  const pre = O_PRE.has(t); if (t === 'von' || !pre && !O_DET.test(t) || pre && /^(viel|spät|ihrem|ihren|ihrer)$/.test(lc(w[i + 1]))) return null;
+  for (let j = i + 1; j < Math.min(w.length, i + 5); j++) { if (noun(w[j])) return /^(Seite|New|Herrn|Frau|Bayern)$/.test(w[j]) || /^(von|zehn|zwölf)$/.test(w[j + 1] || '') ? null : [j - i + 1, pre ? 'x' : 's']; if (j > i + 1 && O_DET.test(lc(w[j]))) return null; if (O_PRE.has(lc(w[j])) || O_ADV.has(lc(w[j])) || O_PRO.has(lc(w[j]))) return null; }
+  return null;
+}
+function altOrder(given, right) {
+  if (/[?,;:–]|[.!].*[.!]|(^| )(und|oder|entweder|weder|sowohl)( |$)/.test(right)) return false;
+  const w = wordsOf(right), f = chunkAt(w, 0); if (!f) return false;
+  const F = w.slice(0, f[0]), v = w[f[0]], R = w.slice(f[0] + 1); if (!v || /^[A-ZÄÖÜ]/.test(v)) return false;
+  const g = norm(given), same = (...p) => norm(p.flat().join(' ')) === g;
+  if (f[1] === 'x') { const c = chunkAt(R, 0); return !!c && c[1] === 's' && same(R.slice(0, c[0]), v, F, R.slice(c[0])); }
+  if (/^(ich|du|er|wir|man)$/.test(R[0] || '')) return false; /* впереди стояло дополнение */
+  for (let i = 0; i < R.length; i++) { const c = chunkAt(R, i); if (c && c[1] === 'x' && same(R.slice(i, i + c[0]), v, F, R.slice(0, i), R.slice(i + c[0]))) return true; }
+  return false;
+}
 function exAnswer(given) {
   const s = session, e = s.ex[s.ei]; if (s.fb) return;
   let ok, how = 'exact', right = e.a, tip = '';
   if (given == null) { ok = false; given = '(не знаю)'; }
   else if (e.k === 'num') { given = given.trim(); if (!given) return; const nn = x => x.replace(/\s|€|euro/gi, '').replace(/[.,]/g, ':').replace(/^0+(?=\d)/, ''); ok = nn(given) === nn(e.a); }
   else if (e.k === 'type' || e.k === 'dict') { const j = judge(given, e.acc); if (!j) return; ok = j.ok; how = j.how; if (ok) tip = caseTip(given, e.a); else if (e.wid && isNoun(W[e.wid]) && (judge(given, [bare(e.a)]) || {}).ok) { ok = true; how = 'art'; } }
-  else if (e.k === 'build') ok = norm(given) === norm(e.a);
+  else if (e.k === 'build') { ok = norm(given) === norm(e.a); if (!ok && altOrder(given, e.a)) { ok = true; how = 'order'; } }
   else ok = given === e.a;
   if (!e.retry) { s.total++; if (ok) s.first++; }
   if (e.wid && !e.retry) rate(e.wid, !ok ? 0 : how === 'typo' || how === 'art' ? 1 : 2);
@@ -633,7 +658,7 @@ function exView() {
     ${fb ? '' : `<div class="keys">${'ä ö ü ß Ä Ö Ü'.split(' ').map(k => `<button data-act="key" data-k="${k}">${k}</button>`).join('')}</div><div class="row"><button class="btn" data-act="check">Проверить</button><button class="btn ghost" data-act="idk">Не знаю</button></div>`}`;
   let fbk = '';
   if (fb) {
-    const note = fb.ok ? (fb.how === 'uml' ? `Засчитано. С умлаутами пишется так: <b>${esc(fb.right)}</b>` : fb.how === 'art' ? `Слово верное, но учите сразу с артиклем: <b>${art(fb.right)}</b>` : fb.how === 'typo' ? `Засчитано, но есть опечатка. Правильно: <b>${esc(fb.right)}</b>` : fb.tip || (e.k === 'build' || e.k === 'type' ? '' : ''))
+    const note = fb.ok ? (fb.how === 'uml' ? `Засчитано. С умлаутами пишется так: <b>${esc(fb.right)}</b>` : fb.how === 'art' ? `Слово верное, но учите сразу с артиклем: <b>${art(fb.right)}</b>` : fb.how === 'order' ? e.wid && W[e.wid].ex ? 'Так тоже верно. В примере порядок другой:' : `Так тоже верно. В примере: <b>${esc(fb.right)}</b>` : fb.how === 'typo' ? `Засчитано, но есть опечатка. Правильно: <b>${esc(fb.right)}</b>` : fb.tip || (e.k === 'build' || e.k === 'type' ? '' : ''))
       : `Правильно: <b>${esc(fb.right)}</b>${e.say && e.say !== fb.right ? ` <span class="heard">${esc(e.say)}</span>` : ''}${sayBtn(e.say ? e.say : e.k === 'gap' ? e.q.replace('___', e.a) : fb.right)}`;
     fbk = `<div class="fbk ${fb.ok ? 'good' : 'bad'}"><div><b>${fb.ok ? 'Richtig!' : 'Не совсем'}</b>${note ? `<p>${note}</p>` : ''}${e.wid && W[e.wid].ex ? `<p class="mut2">${esc(W[e.wid].ex)} — ${esc(W[e.wid].exr)}</p>` : fb && e.tr ? `<p class="mut2">${esc(e.tr)}</p>` : ''}${fb.ok ? '' : whyBtn(e)}${fb.ok && fb.tip && fb.how !== 'exact' ? `<p>${fb.tip}</p>` : ''}${!fb.ok && e.retry !== true ? '<p class="mut2">Это задание вернётся в конце.</p>' : ''}</div><button class="btn" data-act="weiter">Weiter</button></div>`;
   }

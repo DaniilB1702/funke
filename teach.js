@@ -143,7 +143,7 @@ function checkText(text) {
       const pt = lc[lc.length - 1], hv = lc.find(x => /^(habe|hast|hat|haben|habt)$/.test(x));
       if (hv && CK.ist.has(pt) && !CK.hat.has(pt)) add(`${hv} … ${pt}`, `${MODP.sein[MODP.haben.indexOf(hv)]} … ${pt}`, 'Движение и смена состояния в прошедшем времени обычно с sein.');
       const sv = lc.find(x => /^(bin|bist|sind)$/.test(x));
-      if (sv && CK.hat.has(pt) && !CK.ist.has(pt) && /^ge|ge[a-zäöü]+t$/.test(pt) && !/^(geschlossen|geöffnet|geboren|geeignet|gespannt|gewohnt|geschieden)$/.test(pt)) add(`${sv} … ${pt}`, `${MODP.haben[MODP.sein.indexOf(sv)]} … ${pt}`, 'Этот глагол в прошедшем времени с haben.');
+      if (sv && CK.hat.has(pt) && !CK.ist.has(pt) && /^ge|ge[a-zäöü]+t$/.test(pt) && !/^(geschlossen|geöffnet|geboren|geeignet|gespeichert|gespannt|gewohnt|geschieden)$/.test(pt)) add(`${sv} … ${pt}`, `${MODP.haben[MODP.sein.indexOf(sv)]} … ${pt}`, 'Этот глагол в прошедшем времени с haben.');
       /* артикли и падеж после предлогов */
       c.forEach((n, i) => {
         if (!i || !CK.g[n] || CK.g[n].size > 1) return; const g = [...CK.g[n]][0], d = lc[i - 1], pr = lc[i - 2] || '', isPl = CK.pl.has(n);
@@ -151,6 +151,7 @@ function checkText(text) {
         const stem = m ? m[1] : '', e = m ? m[2] || '' : '', mk = (x, y) => m ? stem + y : x, K = x => i === 1 && ci === 0 ? cap(x) : x;
         const dat = mk(g === 'die' ? 'der' : 'dem', g === 'die' ? 'er' : 'em'), akk = mk(g === 'der' ? 'den' : g, g === 'der' ? 'en' : g === 'die' ? 'e' : ''), nom = mk(g, g === 'die' ? 'e' : '');
         if (/^(mit|bei|von|aus|zu|nach|seit)$/.test(pr) && !isPl) { if (d !== dat) add(`${pr} ${d} ${n}`, `${pr} ${dat} ${n}`, `После «${pr}» всегда Dativ. ${n} — ${g}.`); return; }
+        if (/\bwas( \S+){0,2} für$/.test(lc.slice(0, i - 1).join(' '))) return; /* was für ein …: падеж не от für */
         if (/^(für|ohne|durch|gegen)$/.test(pr) && !isPl) { if (d !== akk) add(`${pr} ${d} ${n}`, `${pr} ${akk} ${n}`, `После «${pr}» всегда Akkusativ. ${n} — ${g}.`); return; }
         if (isPl) { if (d === 'das' && g !== 'das' || d === 'dem' && g === 'die') add(`${c[i - 1]} ${n}`, `${K(nom)} ${n}`, `Род другой: ${g} ${n}.`); return; }
         const better = i > 1 && g === 'der' && /^(ich|wir|du|er)$/.test(lc.find(x => SUBJ.has(x)) || '') && !lc.some(x => /^(bin|bist|ist|sind|war|waren|heiße|heißt|werde|wird)$/.test(x)) ? akk : nom;

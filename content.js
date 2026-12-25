@@ -544,7 +544,7 @@ scenes: [
  {npc:'Haben Sie morgen um neun Uhr Zeit?', ru:'У вас есть время завтра в девять?', task:'Ответьте, что завтра подходит.', say:['Ja, morgen passt gut.','Ja, das passt gut.','Ja, morgen passt.','Ja, ich habe Zeit.','Ja, gern.'], dis:['bin','gut']},
  {npc:'(На следующий день.) Was fehlt Ihnen?', ru:'Что вас беспокоит?', task:'Скажите, что у вас болит голова.', say:['Ich habe Kopfschmerzen.','Mein Kopf tut weh.','Mir tut der Kopf weh.'], dis:['bin','Kopf']},
  {npc:'Haben Sie auch Fieber?', ru:'У вас есть температура?', task:'Да, и ещё болит горло.', say:['Ja, und mein Hals tut weh.','Ja, und ich habe Halsschmerzen.','Ja. Mein Hals tut auch weh.','Ja, und der Hals tut weh.'], dis:['tun','bin']},
- {npc:'Seit wann haben Sie die Schmerzen?', ru:'С каких пор у вас боли?', task:'Два дня.', say:['Seit zwei Tagen.','Seit zwei Tage.'], dis:['vor','Tag'], err:[{re:/seit zwei tage$/, tip:'После seit — дательный падеж: seit zwei Tage<b>n</b>.'}]},
+ {npc:'Seit wann haben Sie die Schmerzen?', ru:'С каких пор у вас боли?', task:'Два дня.', say:['Seit zwei Tagen.'], dis:['vor','Tag'], err:[{re:/seit zwei tage$/, tip:'После seit — дательный падеж: seit zwei Tage<b>n</b>.'}]},
  {npc:'Sie sind erkältet. Bleiben Sie drei Tage zu Hause.', ru:'Вы простужены. Оставайтесь три дня дома.', task:'Попросите больничный.', say:['Ich brauche eine Krankmeldung.','Brauche ich eine Krankmeldung?','Kann ich eine Krankmeldung bekommen?','Ich brauche eine Krankmeldung, bitte.'], dis:['einen','Krank']}
 ]},
 {id:'ich', t:'Sich vorstellen', ru:'Расскажите о себе', who:'Prüferin', icon:'user', steps:[

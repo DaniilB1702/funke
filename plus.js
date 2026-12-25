@@ -19,7 +19,7 @@ function buildLex() {
       const [fin, perf] = w.f.replace(/\bsich\b/g, '').replace(/ +/g, ' ').split(', '), fp = fin.trim().split(' '), sep = fp.length > 1 ? fp[fp.length - 1] : '';
       lexAdd(b, w.id); lexAdd(perf.split(' ').pop(), w.id);
       const inf = sep && b.startsWith(sep) ? b.slice(sep.length) : b, st = inf.replace(/e?n$/, '');
-      if (sep) lexAdd(sep + 'zu' + inf, w.id);
+      if (sep) [sep + 'zu' + inf, sep + fp[0], sep + st + 'e', sep + fp[0].replace(/t$/, 'st')].forEach(x => lexAdd(x, w.id));
       const forms = [fp[0], inf, st, st + 'e', st + 'st', st + 't', st + 'est', st + 'et', st + 'te', st + 'ten', st + 'test', st + 'ete', st + 'eten', fp[0].replace(/t$/, 'st')];
       forms.forEach(x => lexAdd(x, w.id, !!sep || x === st)); continue;
     }
@@ -47,13 +47,13 @@ function lookup(word, sent) {
 const tapText = t => String(t).split(/([A-Za-zÄÖÜäöüßé]+(?:-[A-Za-zÄÖÜäöüßé]+)*)/).map((x, i) => i % 2 ? `<i class="w" data-act="wd">${x}</i>` : esc(x)).join('');
 function closePop() { const p = document.getElementById('pop'); if (p) p.classList.remove('on'); }
 const wantBtn = id => S.cards[id] ? '<span class="inw">уже учу</span>' : S.want[id] ? '<span class="inw">в очереди</span>' : `<button class="btn sm" data-act="want" data-id="${id}">+ Учить</button>`;
-const wordRow = id => { const w = W[id]; return `<div class="pw"><div><b>${art(w.de)}</b>${sayBtn(w.de)}<span>${esc(w.ru)}</span>${w.f ? `<small>${esc(w.f)}</small>` : ''}</div>${role === 'student' ? wantBtn(id) : ''}</div>`; };
+const wordRow = id => { const w = W[id]; return `<div class="pw"><div><b>${art(w.de)}</b>${sayBtn(w.de)}<span>${esc(w.ru)}</span>${w.f ? `<small>${esc(w.f)}</small>` : ''}${wordWhy(w) ? `<small class="wy">${wordWhy(w)}</small>` : ''}</div>${role === 'student' ? wantBtn(id) : ''}</div>`; };
 function showPop(word, sent) {
   const p = document.getElementById('pop'), r = lookup(word, sent);
   p.innerHTML = `<div class="ph2"><b>${esc(word)}</b>${sayBtn(word)}<button class="x" data-act="popx" aria-label="Закрыть">✕</button></div>${r.gloss ? `<p>${esc(r.gloss)}</p>` : ''}${r.part ? '<p class="mut">Сложное слово. Его последняя часть:</p>' : ''}${r.ids.map(wordRow).join('')}${!r.gloss && !r.ids.length ? '<p class="mut">Имя, название или слово, которого нет в словаре.</p>' : ''}`;
   p.classList.add('on'); speak(word);
 }
-document.addEventListener('click', e => { if (!e.target.closest('#pop') && !e.target.closest('.w')) closePop(); });
+document.addEventListener('click', e => { if (!e.target.closest('#pop') && !e.target.closest('.w, .whyb')) closePop(); });
 
 /* пример к слову: свой или из уроков и текстов */
 let CORP = null;
@@ -65,7 +65,7 @@ function exampleFor(w) {
   /* из подходящих берём самое простое: короткое, но не короче трёх слов */
   return corpus().filter(x => re.test(x[0]) && wordsOf(x[0]).length > 2).sort((a, b) => a[0].length - b[0].length)[0] || null;
 }
-const wordExtra = w => { const x = exampleFor(w); return `${w.f ? `<p class="wf">${isNoun(w) ? 'мн. ч.: die ' : ''}${esc(w.f)}</p>` : ''}${x ? `<p class="wex">${tapText(x[0])}<em>${esc(x[1])}</em></p>` : ''}`; };
+const wordExtra = w => { const x = exampleFor(w); return `${w.f ? `<p class="wf">${isNoun(w) ? 'мн. ч.: die ' : ''}${esc(w.f)}</p>` : ''}${wordWhy(w) ? `<p class="wwhy">${wordWhy(w)}</p>` : ''}${x ? `<p class="wex">${tapText(x[0])}<em>${esc(x[1])}</em></p>` : ''}`; };
 
 /* ---------- новые виды заданий ---------- */
 const playBtns = t => `<div class="play"><button class="pbig" data-act="say" data-t="${esc(t)}" aria-label="Послушать">${SPK}</button><button class="pslow" data-act="say" data-slow="1" data-t="${esc(t)}">медленно</button></div>`;
@@ -248,9 +248,9 @@ SES.write = () => {
    <div class="card"><b>Упомяните:</b><ul class="pts">${w.pts.map(p => `<li>${esc(p)}</li>`).join('')}</ul><p class="wex">${tapText(w.help)}</p></div>
    <textarea id="wtxt" class="inp wt" rows="7" lang="de" spellcheck="false" placeholder="Пишите по-немецки…">${esc(s.text)}</textarea>
    <div class="keys">${'ä ö ü ß Ä Ö Ü'.split(' ').map(k => `<button data-act="wkey" data-k="${k}">${k}</button>`).join('')}<span class="mut" id="wcnt">слов: ${n}</span></div>
-   ${s.ex ? `<div class="card soft"><b>Пример</b><p>${tapText(w.ex)}</p></div>` : ''}
-   <div class="row"><button class="btn" data-act="wsave">Сохранить</button><button class="btn ghost" data-act="wgpt">Проверить в ChatGPT</button>${s.ex ? '' : '<button class="btn ghost" data-act="wex">Пример</button>'}</div>
-   <p class="mut small">Сохранённый текст увидит Алина. «Проверить в ChatGPT» копирует текст с просьбой разобрать ошибки: вставьте его в чат.</p></div>`;
+   ${s.chk ? checkView(s.chk, w) : ''}${s.ex ? `<div class="card soft"><b>Пример</b><p>${tapText(w.ex)}</p></div>` : ''}
+   <div class="row"><button class="btn" data-act="wchk">Проверить</button><button class="btn ghost" data-act="wsave">Сохранить</button>${s.ex ? '' : '<button class="btn ghost" data-act="wex">Пример</button>'}</div>
+   <p class="mut small">Сохранённый текст увидит Алина. <button class="link" data-act="wgpt">Скопировать для разбора в ChatGPT</button></p></div>`;
 };
 async function copyText(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg); } catch (e) { prompt('Скопируйте текст:', t); } }
 const levelLine = () => `Мой уровень немецкого: ${ORDER.filter(l => S.lessons[l.id]).length > 29 ? 'A2' : 'A1'}, родной язык русский.`;
@@ -316,9 +316,10 @@ SCR.ueben = () => {
    ${tile('pool', 'flame', 'Fehler', pl ? `Ошибок в списке: ${pl}` : 'Ошибок пока нет')}</div>
   <h2 class="sh">Lesen · «Der rote Koffer»</h2><p class="mut">Детектив в 10 сериях. Язык постепенно усложняется от A1 до A2. Нажимайте на любое слово, чтобы увидеть перевод.</p>
   <div class="eps">${STO.map((y, i) => { const r = S.stories[y.id]; return `<button class="card ep ${r ? 'done' : ''}" data-act="story" data-id="${y.id}"><span class="epn">${r ? '✓' : i + 1}</span><span><b>${esc(y.t)}</b><em>${esc(y.ru)}</em></span><small>${y.lv}</small></button>`; }).join('')}</div>
-  <h2 class="sh">Schreiben</h2><p class="mut">Короткие письма и рассказы, как на экзамене. Алина увидит ваши тексты.</p>
+  ${kulturBlock()}
+  <h2 class="sh">Schreiben</h2><p class="mut">Короткие письма и рассказы, как на экзамене. Приложение найдёт частые ошибки и объяснит их.</p>
   <div class="eps">${WRI.map(w => { const r = S.texts[w.id]; return `<button class="card ep ${r ? 'done' : ''}" data-act="write" data-id="${w.id}"><span class="epn">${r ? '✓' : icon('pen')}</span><span><b>${esc(w.t)}</b><em>${esc(w.ru)}</em></span><small>${w.lv}</small></button>`; }).join('')}</div>
-  <h2 class="sh">Живой разговор с ChatGPT</h2><p class="mut">Выберите сцену: задание с вашим уровнем и ошибками скопируется. Вставьте его в ChatGPT, а лучше включите там голосовой режим.</p>
+  <h2 class="sh">Дополнительно: разговор с ChatGPT</h2><p class="mut">Необязательно. Выберите сцену: задание с вашим уровнем и ошибками скопируется. Вставьте его в ChatGPT, а лучше включите там голосовой режим.</p>
   <div class="eps">${ROL.map((r, i) => `<button class="card ep" data-act="role2" data-i="${i}"><span class="epn">${icon('wave')}</span><span><b>${esc(r.t)}</b><em>${esc(r.ru)}</em></span><small>копировать</small></button>`).join('')}</div>`;
 };
 function artPick() {
@@ -402,7 +403,4 @@ Object.assign(ACT, {
   want(el) { S.want[el.dataset.id] = now(); save(); el.outerHTML = '<span class="inw">в очереди</span>'; toast('Добавлено: слово придёт одним из первых'); }
 });
 
-/* запуск */
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-render();
-if (role === 'student') syncAll();
+/* запуск — в конце teach.js */

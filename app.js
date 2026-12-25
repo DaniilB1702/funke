@@ -17,7 +17,7 @@ const KEY = 'funke-state', ROLE = 'funke-role', CODE = 'funke-code', TCODE = 'fu
 const LOGMAX = 400;
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
-const blank = () => ({name:'Daniil', xp:0, days:{}, streak:0, last:null, cards:{}, lessons:{}, scenes:{}, drills:{}, art:{best:0, miss:{}}, pool:{}, poolDone:0, log:[], goal:40, newPerDay:8, showRu:true, want:{}, stories:{}, texts:{}, tests:{}, skill:{}, rate:.9, ret:.9, t:0});
+const blank = () => ({name:'Daniil', xp:0, days:{}, streak:0, last:null, cards:{}, lessons:{}, scenes:{}, drills:{}, art:{best:0, miss:{}}, pool:{}, poolDone:0, log:[], goal:40, newPerDay:8, showRu:true, want:{}, expl:{}, stories:{}, texts:{}, tests:{}, skill:{}, rate:.9, ret:.9, t:0});
 const loadS = () => { try { const o = JSON.parse(lsGet(KEY) || 'null'); return o ? Object.assign(blank(), o) : blank(); } catch (e) { return blank(); } };
 let S = loadS();
 let role = lsGet(ROLE) || '';
@@ -448,18 +448,20 @@ heute() {
   <button class="card daily" data-act="daily"><span class="dl">${SPARK(30)}</span><span><b>Тренировка дня</b><em>${dailyInfo()}</em></span><span class="go">Los!</span></button>
   <h2 class="sh">На сегодня</h2>
   ${ps ? `<button class="card task hi" data-act="scene" data-id="${ps.id}"><span class="tico">${icon(ps.icon)}</span><span><small>Разговор · урок уже пройден</small><b>${esc(SC[ps.id].t)}</b><em>${esc(SC[ps.id].ru)}</em></span>${stars(0)}</button>` : ''}
-  ${nx ? `<button class="card task ${ps ? '' : 'hi'}" data-act="lesson" data-id="${nx.id}"><span class="tico">${icon(nx.icon)}</span><span><small>${Object.keys(S.lessons).length ? 'Следующий урок' : 'Первый урок'}</small><b>${esc(nx.t)}</b><em>${esc(nx.ru)}</em><span class="steps">${nx.drills ? 'Правило → Упражнения' : `Фразы → Правило${RD(nx.id).text ? ' → Текст' : ''} → Упражнения${SC[nx.id] ? ' → Разговор' : ''}`}</span></span></button>`
+  ${Object.keys(S.lessons).length ? '' : xCard()}
+  ${nx ? `<button class="card task ${ps ? '' : 'hi'}" data-act="lesson" data-id="${nx.id}"><span class="tico">${icon(nx.icon)}</span><span><small>${Object.keys(S.lessons).length ? 'Следующий урок' : 'Первый урок'}</small><b>${esc(nx.t)}</b><em>${esc(nx.ru)}</em><span class="steps">${nx.drills ? 'Объяснение → Упражнения' : `Фразы → Объяснение${RD(nx.id).text ? ' → Текст' : ''} → Упражнения${SC[nx.id] ? ' → Разговор' : ''}`}</span></span></button>`
      : `<div class="card soft"><b>Все уроки пройдены!</b> Повторяйте разговоры и грамматику — и смело переходите к A2.</div>`}
   <button class="card task" data-act="words"><span class="tico num">${due + nl}</span><span><small>Слова</small><b>${due ? `Повторить: ${due}` : 'Повторений нет'}${nl ? ` · новых: ${nl}` : ''}</b><em>${learnedOf(S)} выучено из ${WORDS.length}</em></span></button>
   ${pl.length ? `<button class="card task" data-act="pool"><span class="tico num">${pl.length}</span><span><small>Работа над ошибками</small><b>Повторить ошибки</b><em>Фраза уходит из списка после двух верных ответов подряд</em></span></button>` : ''}
+  ${Object.keys(S.lessons).length ? xCard() : ''}
   ${storyCard()}
   ${!syncOn() ? `<button class="card task" data-act="go" data-r="ich"><span class="tico">${icon('user')}</span><span><small>Преподаватель</small><b>Подключить Алину</b><em>Включите синхронизацию — и она увидит ваш прогресс и ошибки</em></span></button>` : ''}
   <h2 class="sh">Правило дня</h2>
-  <details class="card rule"><summary><b>${esc(g.t)}</b> · ${esc(g.ru)}</summary><div class="rb">${g.html}</div></details>`;
+  <details class="card rule"><summary><b>${esc(g.t)}</b> · ${esc(g.ru)}</summary><div class="rb">${g.html}</div><button class="btn ghost wide" data-act="expl" data-id="${g.id}">Объяснить по шагам</button></details>`;
 },
 weg() {
   const hot = (pendingScene() || nextLesson() || {}).id;
-  return `<h1 class="pt">Der Weg</h1><p class="lead">От первых слов до A2. Урок — это вступление, фразы, короткое правило, текст для чтения и упражнения; после многих уроков есть разговор. Если глава знакома, сдайте тест, и уроки зачтутся.</p>` +
+  return `<h1 class="pt">Der Weg</h1><p class="lead">От первых слов до A2. Урок — это фразы, объяснение по шагам, текст для чтения и упражнения; после многих уроков есть разговор. Если глава знакома, сдайте тест, и уроки зачтутся.</p>` + vorkursBlock() +
   C.chapters.map((ch, ci) => `<section class="chap"><div class="chh"><span class="chn">${ci + 1}</span><div><b>${esc(ch.t)}</b><span>${esc(ch.ru)}</span></div>${testBtn(ch, ci)}</div>
    <div class="trail">${ch.lessons.map(id => { const l = LBY[id], r = S.lessons[id], sc = SC[id];
      return `<div class="node ${r ? 'done' : ''} ${hot === id ? 'next' : ''}"><button class="nmain" data-act="lesson" data-id="${id}"><span class="disc">${r ? '✓' : icon(l.icon, 'ni')}</span><span class="nl"><b>${esc(l.t)}</b><em>${esc(l.ru)}</em><span class="steps">${l.drills ? 'грамматика' : 'урок'}${r ? ` · ${r.best}%` : ''}</span></span></button>
@@ -487,11 +489,11 @@ woerter() {
 },
 grammatik() {
   const gl = id => LES.find(l => l.drills && l.rule === id);
-  return `<button class="back" data-act="go" data-r="ueben">← Üben</button><h1 class="pt">Grammatik</h1><p class="lead">Короткие правила с опорой на русский и тренажёры к ним.</p>
+  return `<button class="back" data-act="go" data-r="ueben">← Üben</button><h1 class="pt">Grammatik</h1><p class="lead">Объяснение по шагам, шпаргалка и тренажёр к каждой теме.</p>
   <button class="card game" data-act="art"><span class="gbig"><i class="a-der">der</i><i class="a-die">die</i><i class="a-das">das</i></span><span><b>Игра на артикли</b><em>15 существительных — угадайте род. Лучший результат: ${S.art.best}/15</em></span></button>
   <button class="card game" data-act="mix"><span class="gbig">${icon('grid', 'ni')}</span><span><b>Смешанная тренировка</b><em>12 заданий из всех тем вперемешку</em></span></button>` +
   C.grammar.map(g => { const l = gl(g.id), dr = l && S.drills[l.drills];
-    return `<details class="card rule"><summary><b>${esc(g.t)}</b> · ${esc(g.ru)}${l ? `<span class="gtag">${dr ? pct(dr.ok, dr.n) + '%' : 'упражнения'}</span>` : ''}</summary><div class="rb">${g.html}</div>
+    return `<details class="card rule"><summary><b>${esc(g.t)}</b> · ${esc(g.ru)}${l ? `<span class="gtag">${dr ? pct(dr.ok, dr.n) + '%' : 'упражнения'}</span>` : ''}</summary><div class="rb">${g.html}</div>${XPL[g.id] ? `<button class="btn ghost wide" data-act="expl" data-id="${g.id}">Объяснить по шагам</button>` : ''}
     ${l ? `<button class="btn wide" data-act="${S.lessons[l.id] ? 'drill' : 'lesson'}" data-id="${S.lessons[l.id] ? l.drills : l.id}">${S.lessons[l.id] ? 'Тренировать' : 'Пройти урок с упражнениями'}</button>` : ''}</details>`; }).join('');
 },
 ich() {
@@ -633,14 +635,14 @@ function exView() {
   if (fb) {
     const note = fb.ok ? (fb.how === 'uml' ? `Засчитано. С умлаутами пишется так: <b>${esc(fb.right)}</b>` : fb.how === 'art' ? `Слово верное, но учите сразу с артиклем: <b>${art(fb.right)}</b>` : fb.how === 'typo' ? `Засчитано, но есть опечатка. Правильно: <b>${esc(fb.right)}</b>` : fb.tip || (e.k === 'build' || e.k === 'type' ? '' : ''))
       : `Правильно: <b>${esc(fb.right)}</b>${e.say && e.say !== fb.right ? ` <span class="heard">${esc(e.say)}</span>` : ''}${sayBtn(e.say ? e.say : e.k === 'gap' ? e.q.replace('___', e.a) : fb.right)}`;
-    fbk = `<div class="fbk ${fb.ok ? 'good' : 'bad'}"><div><b>${fb.ok ? 'Richtig!' : 'Не совсем'}</b>${note ? `<p>${note}</p>` : ''}${e.wid && W[e.wid].ex ? `<p class="mut2">${esc(W[e.wid].ex)} — ${esc(W[e.wid].exr)}</p>` : fb && e.tr ? `<p class="mut2">${esc(e.tr)}</p>` : ''}${fb.ok && fb.tip && fb.how !== 'exact' ? `<p>${fb.tip}</p>` : ''}${!fb.ok && e.retry !== true ? '<p class="mut2">Это задание вернётся в конце.</p>' : ''}</div><button class="btn" data-act="weiter">Weiter</button></div>`;
+    fbk = `<div class="fbk ${fb.ok ? 'good' : 'bad'}"><div><b>${fb.ok ? 'Richtig!' : 'Не совсем'}</b>${note ? `<p>${note}</p>` : ''}${e.wid && W[e.wid].ex ? `<p class="mut2">${esc(W[e.wid].ex)} — ${esc(W[e.wid].exr)}</p>` : fb && e.tr ? `<p class="mut2">${esc(e.tr)}</p>` : ''}${fb.ok ? '' : whyBtn(e)}${fb.ok && fb.tip && fb.how !== 'exact' ? `<p>${fb.tip}</p>` : ''}${!fb.ok && e.retry !== true ? '<p class="mut2">Это задание вернётся в конце.</p>' : ''}</div><button class="btn" data-act="weiter">Weiter</button></div>`;
   }
   return body + fbk;
 }
 SES.lesson = () => {
   const s = session, l = s.l;
   if (s.stage === 'intro') {
-    const r = RD(l.id), plan = l.drills ? ['Правило', 'Упражнения'] : ['Фразы', 'Правило', ...(r.text ? ['Текст'] : []), 'Упражнения', ...(SC[l.id] ? ['Разговор'] : [])];
+    const r = RD(l.id), plan = l.drills ? ['Объяснение', 'Шпаргалка', 'Упражнения'] : ['Фразы', 'Объяснение', ...(r.text ? ['Текст'] : []), 'Упражнения', ...(SC[l.id] ? ['Разговор'] : [])];
     return `<div class="ses">${bar(.02)}<div class="stitle">${icon(l.icon || 'grammatik')}<b>${esc(l.t)}</b><span>${esc(l.ru)} · Worum geht's?</span></div>
      <div class="card intro"><p>${r.intro}</p><p class="plan">${plan.map(x => `<span>${x}</span>`).join('<i>→</i>')}</p></div>
      <div class="tray"><button class="btn big" data-act="lstart">Los geht's!</button></div></div>`;
@@ -650,12 +652,13 @@ SES.lesson = () => {
     const it = l.items[s.i], last = s.i === l.items.length - 1;
     return `<div class="ses">${bar(s.i / l.items.length * .35)}<div class="stitle">${icon(l.icon)}<b>${esc(l.t)}</b><span>${esc(l.ru)} · фраза ${s.i + 1} из ${l.items.length}</span></div>
      <div class="fc open">${it.u ? '<span class="tagn">нужно понимать на слух</span>' : ''}<div class="flt">${art(it.de)}</div>${sayBtn(it.de)}<hr><div class="fru">${esc(it.ru)}</div>${it.n ? `<p class="note">${esc(it.n)}</p>` : ''}</div>
-     <div class="tray"><div class="row"><button class="btn ghost" data-act="lprev" ${s.i ? '' : 'disabled'}>Назад</button><button class="btn" data-act="lnext">${last ? 'К правилу' : 'Дальше'}</button></div></div></div>`;
+     <div class="tray"><div class="row"><button class="btn ghost" data-act="lprev" ${s.i ? '' : 'disabled'}>Назад</button><button class="btn" data-act="lnext">${last ? 'К объяснению' : 'Дальше'}</button></div></div></div>`;
   }
+  if (s.stage === 'expl') return xView(s.x, 'объяснение', 'К шпаргалке');
   if (s.stage === 'rule') {
     const g = ruleOf(l);
     return `<div class="ses">${bar(l.drills ? .1 : .4)}<div class="stitle">${icon('grammatik')}<b>${esc(g.t)}</b><span>${esc(g.ru)}</span></div>
-     <div class="card rb">${g.html}</div><div class="tray">${!l.drills && RD(l.id).text ? '<button class="btn big" data-act="lread">Дальше: текст для чтения</button>' : '<button class="btn big" data-act="practice">К упражнениям</button>'}</div></div>`;
+     <div class="card rb">${g.html}${XPL[g.id] ? '<button class="btn ghost sm" data-act="xagain">Объяснить по шагам ещё раз</button>' : ''}</div><div class="tray">${!l.drills && RD(l.id).text ? '<button class="btn big" data-act="lread">Дальше: текст для чтения</button>' : '<button class="btn big" data-act="practice">К упражнениям</button>'}</div></div>`;
   }
   if (s.stage === 'practice') return `<div class="ses">${bar((s.free ? 0 : .45) + (s.free ? 1 : .55) * s.ei / s.ex.length)}<div class="stitle">${icon(s.free ? 'grid' : l.icon)}<b>${esc(l.t)}</b><span>задание ${Math.min(s.ei + 1, s.ex.length)} из ${s.ex.length}</span></div><div class="ex">${exView()}</div></div>`;
   const sc = !s.free && SC[l.id];
@@ -786,10 +789,10 @@ const ACT = {
   tai() { if (T.data) copyAI(T.data); },
   close() { stopAudio(); closePop(); session = null; render(); scrollTo(0, 0); },
   lesson(el) { startLesson(el.dataset.id); },
-  lnext() { const s = session; if (s.i < s.l.items.length - 1) { s.i++; render(); speak(s.l.items[s.i].de); } else { s.stage = 'rule'; render(); scrollTo(0, 0); } },
+  lnext() { const s = session; if (s.i < s.l.items.length - 1) { s.i++; render(); speak(s.l.items[s.i].de); } else toRule(s); },
   lprev() { const s = session; if (s.i > 0) { s.i--; render(); } },
   practice() { startPractice(); },
-  lstart() { const s = session; s.stage = s.l.drills ? 'rule' : 'learn'; render(); scrollTo(0, 0); if (!s.l.drills) speak(s.l.items[0].de); },
+  lstart() { const s = session; if (s.l.drills) return toRule(s); s.stage = 'learn'; render(); scrollTo(0, 0); speak(s.l.items[0].de); },
   lread() { session.stage = 'read'; render(); scrollTo(0, 0); },
   opt(el) { const e = session.ex[session.ei]; exAnswer(e.opts[+el.dataset.i]); },
   pick(el) { const s = session, i = +el.dataset.i; if (s.type === 'scene') { s.picked.push(i); } else if (!s.picked.includes(i)) s.picked.push(i); render(); },

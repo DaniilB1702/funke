@@ -17,7 +17,7 @@ const KEY = 'funke-state', ROLE = 'funke-role', CODE = 'funke-code', TCODE = 'fu
 const LOGMAX = 400;
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
-const blank = () => ({name:'Daniil', xp:0, days:{}, streak:0, last:null, cards:{}, lessons:{}, scenes:{}, drills:{}, art:{best:0, miss:{}}, pool:{}, poolDone:0, log:[], goal:40, newPerDay:8, showRu:true, want:{}, expl:{}, stories:{}, texts:{}, tests:{}, skill:{}, rate:.9, ret:.9, t:0});
+const blank = () => ({name:'Daniil', xp:0, days:{}, streak:0, last:null, cards:{}, lessons:{}, scenes:{}, drills:{}, art:{best:0, miss:{}}, pool:{}, poolDone:0, log:[], goal:40, newPerDay:8, showRu:true, want:{}, expl:{}, stories:{}, texts:{}, tests:{}, skill:{}, rate:.9, ret:.9, books:{}, rd:{}, look:{}, own:{}, t:0});
 const loadS = () => { try { const o = JSON.parse(lsGet(KEY) || 'null'); return o ? Object.assign(blank(), o) : blank(); } catch (e) { return blank(); } };
 let S = loadS();
 let role = lsGet(ROLE) || '';
@@ -190,6 +190,7 @@ const srcLabel = s => {
   if (k === 'w') return 'Слова';
   if (k === 'a') return 'Артикли';
   if (k === 'p') return 'Работа над ошибками';
+  if (k === 'b') return 'Книга' + (BK[id] ? ' «' + BK[id].t + '»' : '');
   if (k === 'h') return 'Аудирование';
   if (k === 'sp') return 'Произношение';
   if (k === 'y') { const y = (window.STORIES || []).find(x => x.id === id); return 'Чтение' + (y ? ' «' + y.t + '»' : ''); }
@@ -274,7 +275,7 @@ let toastT;
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2800); }
 
 /* ---------- маршруты ---------- */
-const ROUTES = ['heute', 'weg', 'ueben', 'woerter', 'grammatik', 'ich', 'bericht'];
+const ROUTES = ['heute', 'weg', 'ueben', 'woerter', 'grammatik', 'ich', 'bericht', 'lesen'];
 const route = () => { const h = location.hash.slice(1); return ROUTES.includes(h) ? h : 'heute'; };
 const hashCode = () => { const m = location.hash.match(/^#t=([A-Za-z0-9-]+)/); return m ? cleanCode(m[1]) : ''; };
 let session = null, djoin = false;
@@ -287,9 +288,10 @@ async function teacherLoad() {
 }
 function head() { document.getElementById('xp').textContent = S.xp; document.getElementById('streak').textContent = streakOf(S); }
 function render() {
+  ownLoad(S);
   const hc = hashCode(), tc = hc || (role === 'teacher' ? cleanCode(lsGet(TCODE)) : '');
   const B = document.body.classList;
-  B.remove('bare', 'teacher', 'in-session');
+  B.remove('bare', 'teacher', 'in-session'); B.toggle('lnight', !!(session && session.type === 'lese' && rd().th));
   if (hc || role === 'teacher') {
     B.add('teacher');
     if (tc && tc !== T.code) { T.code = tc; T.data = null; T.state = ''; setTimeout(teacherLoad); }
@@ -300,7 +302,7 @@ function render() {
   head();
   if (session) { B.add('in-session'); view.innerHTML = SES[session.type](); after(); return; }
   const r = route();
-  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-current', t.dataset.r === r || (r === 'bericht' && t.dataset.r === 'ich') || (r === 'grammatik' && t.dataset.r === 'ueben') ? 'page' : 'false'));
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-current', t.dataset.r === r || (r === 'bericht' && t.dataset.r === 'ich') || ((r === 'grammatik' || r === 'lesen') && t.dataset.r === 'ueben') ? 'page' : 'false'));
   view.innerHTML = SCR[r]();
 }
 function after() {
@@ -335,7 +337,7 @@ const TJOIN = () => `<div class="welcome">
 
 /* ---------- отчёт: общий для преподавателя и ученика ---------- */
 function report(d) {
-  d = Object.assign(blank(), d);
+  d = Object.assign(blank(), d); ownLoad(d);
   const keys = [...Array(7)].map((_, i) => day(new Date(Date.now() - i * 864e5)));
   const sum = f => keys.reduce((a, k) => a + ((d.days[k] || {})[f] || 0), 0);
   const min7 = Math.round(sum('sec') / 60), n7 = sum('n'), ok7 = sum('ok');
@@ -457,6 +459,7 @@ heute() {
   <button class="card task" data-act="words"><span class="tico num">${due + nl}</span><span><small>Слова</small><b>${due ? `Повторить: ${due}` : 'Повторений нет'}${nl ? ` · новых: ${nl}` : ''}</b><em>${learnedOf(S)} выучено из ${WORDS.length}</em></span></button>
   ${pl.length ? `<button class="card task" data-act="pool"><span class="tico num">${pl.length}</span><span><small>Работа над ошибками</small><b>Повторить ошибки</b><em>Фраза уходит из списка после двух верных ответов подряд</em></span></button>` : ''}
   ${Object.keys(S.lessons).length ? xCard() : ''}
+  ${bookCard()}
   ${storyCard()}
   ${!syncOn() ? `<button class="card task" data-act="go" data-r="ich"><span class="tico">${icon('user')}</span><span><small>Преподаватель</small><b>Подключить Алину</b><em>Включите синхронизацию — и она увидит ваш прогресс и ошибки</em></span></button>` : ''}
   <h2 class="sh">Правило дня</h2>
@@ -482,6 +485,7 @@ woerter() {
   <section class="card poolc"><div class="poolh"><div><b>Работа над ошибками</b><em>${pl.length ? `${pl.length} — всё, в чём вы ошиблись в уроках, разговорах, словах и артиклях` : 'Пока пусто. Сюда попадает всё, в чём вы ошибаетесь, — чтобы потом отточить.'}</em></div>${pl.length ? '<button class="btn" data-act="pool">Тренировать</button>' : ''}</div>
    ${pl.length ? `<ul class="wl">${pl.slice(0, 6).map(pli).join('')}</ul>${pl.length > 6 ? `<details><summary>Показать все (${pl.length})</summary><ul class="wl">${pl.slice(6).map(pli).join('')}</ul></details>` : ''}` : ''}
    ${S.poolDone ? `<small class="mut">Уже исправлено: ${S.poolDone}</small>` : ''}</section>
+  ${mineCard()}
   <div class="stats"><div><b>${l}</b><span>выучено</span></div><div><b>${Object.keys(S.cards).length - l}</b><span>учится</span></div><div><b>${due}</b><span>повторить</span></div></div>
   <button class="btn big" data-act="words">${due ? `Повторить ${due} и новые` : newLeft() ? 'Учить новые слова' : 'На сегодня всё, можно ещё'}</button>
   <div class="row two"><button class="btn ghost" data-act="chk">Что я уже знаю?</button><button class="btn ghost" data-act="cards">Карточки</button></div>
@@ -812,7 +816,7 @@ const ACT = {
   say(el) { speak(el.dataset.t, el.dataset.slow); },
   ai() { copyAI(S); },
   tai() { if (T.data) copyAI(T.data); },
-  close() { stopAudio(); closePop(); session = null; render(); scrollTo(0, 0); },
+  close() { stopAudio(); closePop(); const b = session && session.back; session = b || null; render(); scrollTo(0, b && b.y || 0); },
   lesson(el) { startLesson(el.dataset.id); },
   lnext() { const s = session; if (s.i < s.l.items.length - 1) { s.i++; render(); speak(s.l.items[s.i].de); } else toRule(s); },
   lprev() { const s = session; if (s.i > 0) { s.i--; render(); } },

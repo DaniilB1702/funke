@@ -3,15 +3,16 @@
 const STO = window.STORIES || [], WRI = window.WRITE || [], ROL = window.ROLES || [];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 const strip = t => t.replace(/[„“«»]/g, '').trim();
-function stopAudio() { audioTok++; try { speechSynthesis.cancel(); } catch (e) {} document.querySelectorAll('.rs.now').forEach(x => x.classList.remove('now')); }
+function stopAudio() { audioTok++; try { speechSynthesis.cancel(); } catch (e) {} document.querySelectorAll('.rs.now, .ls.now').forEach(x => x.classList.remove('now')); }
 
 /* ---------- словарь по нажатию: любая форма → слово ---------- */
 let LEX = null, NUMW = null;
+const BOOKW = []; /* слова из книг, заполняет read.js */
 function lexAdd(form, id, weak) { const k = form.toLowerCase(); const a = LEX[k] || (LEX[k] = []); if (!a.includes(id)) weak ? a.push(id) : a.unshift(id); }
 const uml = w => w.replace(/a(?=[^aeiouäöü]*$)/, 'ä').replace(/o(?=[^aeiouäöü]*$)/, 'ö').replace(/u(?=[^aeiouäöü]*$)/, 'ü');
 function buildLex() {
   LEX = Object.create(null);
-  for (const w of WORDS) {
+  for (const w of BOOKW.concat(WORDS)) {
     const b = bare(w.de).replace(/[!?.…]/g, '').trim();
     if (/ /.test(b) && !isNoun(w)) { continue; }
     if (isNoun(w)) { const pl = w.f; [b, b + 's', b + 'es', b + 'n', b + 'en'].forEach((x, i) => lexAdd(x, w.id, i > 0)); if (pl) { lexAdd(pl, w.id); lexAdd(pl + 'n', w.id, 1); } continue; }
@@ -26,6 +27,7 @@ function buildLex() {
     ['', 'e', 'en', 'er', 'es', 'em', 'ere', 'eren', 'erer', 'eres', 'ste', 'sten', 'este', 'esten'].forEach((x, i) => { lexAdd(b + x, w.id, i > 0); if (i > 5 || x === 'er') lexAdd(uml(b) + x, w.id, 1); });
     if (/e$/.test(b)) ['n', 'r', 's', 'm'].forEach(x => lexAdd(b + x, w.id, 1));
   }
+  lexBooks();
 }
 const byDe = Object.create(null); WORDS.forEach(w => { const k = bare(w.de).toLowerCase(); (byDe[k] = byDe[k] || []).push(w.id); });
 function lookup(word, sent) {
@@ -314,6 +316,7 @@ SCR.ueben = () => {
    ${tile('mix', 'bolt', 'Mix', 'Грамматика вперемешку')}
    ${tile('art', 'grid', 'der die das', `Рекорд ${S.art.best}/15`)}
    ${tile('pool', 'flame', 'Fehler', pl ? `Ошибок в списке: ${pl}` : 'Ошибок пока нет')}</div>
+  ${readTile()}
   <h2 class="sh">Lesen · «Der rote Koffer»</h2><p class="mut">Детектив в 10 сериях. Язык постепенно усложняется от A1 до A2. Нажимайте на любое слово, чтобы увидеть перевод.</p>
   <div class="eps">${STO.map((y, i) => { const r = S.stories[y.id]; return `<button class="card ep ${r ? 'done' : ''}" data-act="story" data-id="${y.id}"><span class="epn">${r ? '✓' : i + 1}</span><span><b>${esc(y.t)}</b><em>${esc(y.ru)}</em></span><small>${y.lv}</small></button>`; }).join('')}</div>
   ${kulturBlock()}
@@ -335,7 +338,7 @@ function forecast() {
    <p class="mut small">Осталось новых слов: ${left}. По ${S.newPerDay} в день это примерно ${Math.ceil(left / S.newPerDay / 30)} мес. Отметьте знакомые слова, и станет меньше.</p></div>`;
 }
 document.addEventListener('input', e => {
-  if (e.target.id === 'wq') { const q = norm(e.target.value), l = loose(e.target.value); document.getElementById('wres').innerHTML = q.length < 2 ? '' : `<div class="card">${WORDS.map(w => { const b = loose(bare(w.de)), r = norm(w.ru); return [b === l ? 0 : b.startsWith(l) ? 1 : r.startsWith(q) ? 2 : b.includes(l) || r.includes(q) ? 3 : 9, w.id]; }).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).slice(0, 12).map(x => wordRow(x[1])).join('') || '<p class="mut">Не нашлось</p>'}</div>`; }
+  if (e.target.id === 'wq') { const q = norm(e.target.value), l = loose(e.target.value); document.getElementById('wres').innerHTML = q.length < 2 ? '' : `<div class="card">${WORDS.concat(BOOKW).map(w => { const b = loose(bare(w.de)), r = norm(w.ru); return [b === l ? 0 : b.startsWith(l) ? 1 : r.startsWith(q) ? 2 : b.includes(l) || r.includes(q) ? 3 : 9, w.id]; }).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).slice(0, 12).map(x => wordRow(x[1])).join('') || '<p class="mut">Не нашлось</p>'}</div>`; }
   if (e.target.id === 'wtxt' && session) { session.text = e.target.value; document.getElementById('wcnt').textContent = 'слов: ' + wordsOf(session.text).length; }
 });
 
@@ -343,12 +346,12 @@ document.addEventListener('input', e => {
 function retention(d) { let n = 0, ok = 0; for (let i = 0; i < 30; i++) { const x = (d.days || {})[day(new Date(Date.now() - i * 864e5))]; if (x) { n += x.wn || 0; ok += x.wok || 0; } } return n >= 5 ? pct(ok, n) : null; }
 function reportPlus(d) {
   const p = v => v == null ? '—' : v + '%', tx = WRI.filter(w => (d.texts || {})[w.id]).sort((a, b) => d.texts[b.id].t - d.texts[a.id].t);
-  return `<h2 class="sh">Навыки</h2><div class="stats four"><div><b>${p(skill(d, 'h'))}</b><span>на слух</span></div><div><b>${p(skill(d, 'sp'))}</b><span>произношение</span></div><div><b>${p(retention(d))}</b><span>помнит слов при повторе</span></div><div><b>${Object.keys(d.stories || {}).length}/${STO.length}</b><span>серий прочитано</span></div></div>
+  return `<h2 class="sh">Навыки</h2><div class="stats four"><div><b>${p(skill(d, 'h'))}</b><span>на слух</span></div><div><b>${p(skill(d, 'sp'))}</b><span>произношение</span></div><div><b>${p(retention(d))}</b><span>помнит слов при повторе</span></div><div><b>${Object.keys(d.stories || {}).length}/${STO.length}</b><span>серий прочитано</span></div></div>${booksReport(d)}
   ${tx.length ? `<h2 class="sh">Письменные работы</h2>${tx.map(w => `<details class="card rule"><summary><b>${esc(w.t)}</b> ${esc(w.ru)}<span class="gtag">${new Date(d.texts[w.id].t).toLocaleDateString('ru-RU', {day:'numeric', month:'short'})}</span></summary><p class="wtx" lang="de">${esc(d.texts[w.id].text)}</p></details>`).join('')}` : ''}`;
 }
 function aiPlus(d, L) {
   const p = v => v == null ? 'ещё нет данных' : v + '%';
-  L.push('', '## Навыки', `- Аудирование: ${p(skill(d, 'h'))}`, `- Произношение: ${p(skill(d, 'sp'))}`, `- Доля слов, которые вспоминаю при повторении: ${p(retention(d))}`, `- Прочитано серий детектива «Der rote Koffer»: ${Object.keys(d.stories || {}).length} из ${STO.length}`);
+  L.push('', '## Навыки', `- Аудирование: ${p(skill(d, 'h'))}`, `- Произношение: ${p(skill(d, 'sp'))}`, `- Доля слов, которые вспоминаю при повторении: ${p(retention(d))}`, `- Прочитано серий детектива «Der rote Koffer»: ${Object.keys(d.stories || {}).length} из ${STO.length}`); booksAI(d, L);
   const tx = WRI.filter(w => (d.texts || {})[w.id]).sort((a, b) => d.texts[b.id].t - d.texts[a.id].t).slice(0, 2);
   tx.forEach(w => L.push(`- Мой текст «${w.t}»: ${d.texts[w.id].text}`));
 }

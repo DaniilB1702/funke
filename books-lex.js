@@ -662,6 +662,42 @@ die Mauer|стена (снаружи)|Mauern
 die Waffe|оружие|Waffen
 der Bürger|гражданин|Bürger
 willkommen|добро пожаловать|
+die Fahne|флаг, знамя|Fahnen
+die Majestät|величество|Majestäten
+das Parlament|парламент|Parlamente
+das Volk|народ|Völker
+der Zweig|ветвь, ветка|Zweige
+der Olivenzweig|оливковая ветвь|Olivenzweige
+die Rede|речь|Reden
+der Kronprinz|кронпринц|Kronprinzen
+die Armee|армия|Armeen
+die Zigarre|сигара|Zigarren
+das Tuch|платок; тряпка|Tücher
+der Stier|бык|Stiere
+der General|генерал|Generäle
+streichen|вычёркивать|streicht, hat gestrichen
+das Reich|империя, царство|Reiche
+der Fürst|князь|Fürsten
+der Diktator|диктатор|Diktatoren
+der Schreiner|столяр|Schreiner
+der Helfer|помощник|Helfer
+stoppen|остановить|stoppt, hat gestoppt
+blind|слепой||blinde blinden
+der Kognak|коньяк|Kognaks
+der Amerikaner|американец|Amerikaner
+das Lager|лагерь|Lager
+der Häftling|заключённый|Häftlinge
+die Gefangenschaft|плен|
+wackeln|качать(ся)|wackelt, hat gewackelt|wackle
+der Flügel|крыло|Flügel
+streiken|бастовать|streikt, hat gestreikt
+der Panzer|танк|Panzer
+auffangen|поймать, подхватить|fängt auf, hat aufgefangen
+der Tunnel|туннель|Tunnel
+graben|копать|gräbt, hat gegraben
+der Intellektuelle|интеллигент|Intellektuellen
+der Kartoffelsalat|картофельный салат|Kartoffelsalate
+der Spitzel|доносчик|Spitzel
 @treffen|traf trafen trifft
 @finden|fand fanden
 @bringen|brachte brachten

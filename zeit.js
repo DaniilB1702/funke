@@ -16,7 +16,9 @@ const RZ = (window.REISEN || []).map(src => {
   BK[book.id] = book; (window.REISEB = window.REISEB || []).push(book); return z;
 });
 const RZB = Object.fromEntries(RZ.map(z => [z.id, z])), CHARGE = 40;
-const zd = d => (d.reise && d.reise.done) || {}, zNext = () => RZ.find(z => !zd(S)[z.id]), zCharge = () => clampN(S.xp - ((S.reise || {}).base || 0), 0, CHARGE), zReady = z => RZ.indexOf(z) === 0 || zCharge() >= CHARGE;
+const EPO = (window.EPOCHEN || []).map(e => ({...e, z:e.s ? e.s.split(' ').map(i => RZB[i]) : []})); EPO[0].z = RZ.filter(z => !EPO.some(e => e.z.includes(z))); EPO.forEach(e => e.z.forEach(z => { z.ep = e; }));
+const eNext = e => e.z.find(z => !zd(S)[z.id]), eCur = () => EPO.find(e => e.id === (S.reise || {}).ep) || EPO[0], eDone = e => e.z.filter(z => zd(S)[z.id]).length;
+const zd = d => (d.reise && d.reise.done) || {}, zNext = () => eNext(eCur()) || EPO.map(eNext).find(Boolean), zCharge = () => clampN(S.xp - ((S.reise || {}).base || 0), 0, CHARGE), zReady = z => z.ep.z[0] === z || zCharge() >= CHARGE;
 
 /* ---------- плакаты в духе гравюр: только красный, чёрный, белый ---------- */
 const POST = (() => {
@@ -35,7 +37,7 @@ const POST = (() => {
     mauer: bg(R) + `<path fill="${V}" d="M130 150l-26-150h112l-26 150z" opacity=".95"/><path fill="${K}" d="M0 58h122l-10 18 14 16-12 22 12 36H0zM320 58H198l8 20-12 18 14 20-10 34h122z"/>` + many(2, i => `<path stroke="${R}" stroke-width="2" d="M${40 + i * 42} 58v92M${240 + i * 42} 58v92"/>`) + `<path fill="${K}" d="M-4 50h128v10H-4zM196 50h128v10H196z"/>` + [[148, 104], [166, 98], [182, 106]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6.5" fill="${K}"/><path fill="${K}" d="M${x - 8} 150v-28c0-14 16-14 16 0v28z"/>`).join('') + `<path stroke="${K}" stroke-width="4" stroke-linecap="round" d="M160 118l-6-28M172 118l8-30"/><path fill="${K}" d="M262 18l-9 17h7l-3 14 12-19h-7l4-12z"/>`
   };
 })();
-const poster = z => `<svg class="zp" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${POST[z.id]}</svg>`;
+const poster = z => `<svg class="zp" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${POST[z.id] || window.POST2[z.id]}</svg>`;
 const zYear = z => z.y.length < 3 ? z.y + ' n. Chr.' : z.y;
 
 /* ---------- путешествие ---------- */
@@ -55,45 +57,57 @@ SES.reise = () => {
    <div class="tray">${wait ? '<p class="mut c">Выберите ответ</p>' : `<button class="btn big" data-act="${end ? 'zfin' : 'znext'}">${end ? 'Вернуться домой' : 'Дальше'}</button>`}</div></div>`;
 };
 function zFin(z) {
-  const s = session, ws = zWords(z), can = ws.filter(id => !S.cards[id] && !S.want[id]), all = RZ.every(x => zd(S)[x.id]);
+  const s = session, ws = zWords(z), can = ws.filter(id => !S.cards[id] && !S.want[id]), all = !eNext(z.ep);
   return `<div class="ses reise"><div class="sbar"><button class="x" data-act="close" aria-label="Закрыть">✕</button><b>Вы дома</b></div>
-   <div class="zlet">${s.nw ? '<small>Вы привезли букву</small>' : '<small>Буква этой остановки</small>'}<b>${z.let}</b><span class="zkey">${zKey(z)}</span><em>${esc(z.kru)}</em></div>${slots()}
-   ${all ? zAll() : `<p class="c mut">Искр: +${s.earned}. ${s.nw ? 'Соберите ещё 40 искр в уроках или словах, и молния зарядится для следующего прыжка.' : ''}</p>`}
+   <div class="zlet">${s.nw ? '<small>Вы привезли букву</small>' : '<small>Буква этой остановки</small>'}<b>${z.let}</b><span class="zkey">${zKey(z)}</span><em>${esc(z.kru)}</em></div>${slots(z.ep)}
+   ${all ? zAll(z.ep) : `<p class="c mut">Искр: +${s.earned}. ${s.nw ? 'Соберите ещё 40 искр в уроках или словах, и молния зарядится для следующего прыжка.' : ''}</p>`}
    ${ws.length ? `<h2 class="sh">Слова из этого времени</h2><div class="card">${can.length > 1 ? `<button class="btn wide" data-act="zadd">Взять с собой все: ${can.length}</button>` : ''}${ws.map(wordRow).join('')}</div>` : ''}
    <div class="tray"><button class="btn big" data-act="ztrain">Закрепить: 5 коротких заданий</button><button class="btn ghost wide" data-act="close">К карте времени</button></div></div>`;
 }
-const slots = () => `<div class="zslots" aria-label="Тайное слово">${RZ.map(z => `<span class="${zd(S)[z.id] ? 'on' : ''}">${zd(S)[z.id] ? z.let : '?'}</span>`).join('')}</div>`;
-const zAll = () => `<div class="card zall"><small>Тайное слово</small><b>die Geschichte</b><p>По-немецки это сразу два слова: «история» страны и «история», которую рассказывают. Вы прошли через две тысячи лет, и каждая остановка была чьей-то Geschichte. Следующую расскажете вы сами, по-немецки.</p></div>`;
+const slots = e => `<div class="zslots" aria-label="Тайное слово">${e.z.map(z => `<span class="${zd(S)[z.id] ? 'on' : ''}">${zd(S)[z.id] ? z.let : '?'}</span>`).join('')}</div>`;
+const zAll = e => `<div class="card zall"><small>Тайное слово</small><b>${esc(e.w)}</b><p>${esc(e.wt)}</p></div>`;
 
 /* ---------- карта времени ---------- */
 SCR.reise = () => {
-  const nx = zNext(), n = Object.keys(zd(S)).length, ex = RZ.filter(z => zd(S)[z.id]), fo = Object.keys((S.fund || {}).ok || {}).map(Number).filter(i => FU[i]).reverse();
-  return `<button class="back" data-act="go" data-r="heute">← Heute</button><h1 class="pt">Zeitreise</h1><p class="lead">Молния Funke умеет прыгать во времени. Десять остановок, на каждой вы сами говорите по-немецки и находите одну букву. Из букв сложится тайное слово.</p>${slots()}${n === RZ.length ? zAll() : ''}
-   <div class="zmap">${RZ.map(z => { const d = zd(S)[z.id], c = z === nx, rdy = c && zReady(z), p = c && !rdy;
+  const e = eCur(), nx = eNext(e), ex = e.z.filter(z => zd(S)[z.id]), ok = (S.fund || {}).ok || {}, fo = Object.keys(ok).map(Number).filter(i => FU[i] && FU[i].d[0] !== '#').reverse();
+  return `<button class="back" data-act="go" data-r="heute">← Heute</button><h1 class="pt">Zeitreise</h1><p class="lead">Молния Funke умеет прыгать во времени. На каждой остановке вы сами говорите по-немецки и находите букву тайного слова.</p>
+   <div class="zeps">${EPO.map(x => `<button class="zep ${x === e ? 'on' : ''}" data-act="zep" data-id="${x.id}" aria-pressed="${x === e}">${poster(x.z[{alt:0, kaiser:4, reich:0, kalt:5}[x.id]] || x.z[0])}<b>${esc(x.t)}</b><em>${eDone(x)} из ${x.z.length}</em></button>`).join('')}</div>
+   <h2 class="zeh">${esc(e.ru)}</h2>${e.in ? `<details class="card rule" ${ex.length ? '' : 'open'}><summary><b>Эпоха за две минуты</b></summary>${e.in.split('|').map(p => `<p>${esc(p)}</p>`).join('')}</details>` : ''}
+   ${slots(e)}${nx ? '' : zAll(e)}
+   <div class="zmap">${e.z.map(z => { const d = zd(S)[z.id], c = z === nx, p = c && !zReady(z);
      return `<div class="zst ${d ? 'done' : c ? 'cur' : 'lock'}"><span class="zy">${z.y}</span>${d || c ? `<button class="card zcard" data-act="zopen" data-id="${z.id}" ${p ? 'disabled' : ''}>${poster(z)}<span class="zt"><b>${esc(z.t)}</b><em>${esc(z.place)} · ${esc(z.ru)}</em>${d ? '' : `<span class="zhk">${esc(z.hook)}</span>`}</span></button>${p ? chargeBar(z) : ''}` : `<div class="card zcard"><span class="zt"><b>${esc(z.place)}</b><em>${esc(z.hook)}</em></span></div>`}</div>`; }).join('')}</div>
-   ${ex.length ? `<h2 class="sh">Мой музей · ${ex.length} из ${RZ.length}</h2>${ex.map(z => { const x = z.st.find(q => q.k === 'ex'), h = z.st.find(q => q.k === 'hot'); return `<details class="card rule"><summary><b>${esc(x.h)}</b> · ${zYear(z)}</summary><p>${esc(x.t)}</p><p class="mut">${esc(h.t)}</p></details>`; }).join('')}` : ''}
-   ${fo.length ? `<h2 class="sh">Находки · ${fo.length} из ${FU.length}</h2>${fo.map(i => `<details class="card rule"><summary><b>${esc(FU[i].q)}</b></summary>${fundTale(FU[i])}</details>`).join('')}` : ''}
+   ${epoFacts(e)}
+   ${ex.length ? `<h2 class="sh">Мой музей · ${ex.length} из ${e.z.length}</h2>${ex.map(z => { const x = z.st.find(q => q.k === 'ex'), h = z.st.find(q => q.k === 'hot'); return `<details class="card rule"><summary><b>${esc(x.h)}</b> · ${zYear(z)}</summary><p>${esc(x.t)}</p><p class="mut">${esc(h.t)}</p></details>`; }).join('')}` : ''}
+   ${fo.length ? `<h2 class="sh">Находки дня · ${fo.length}</h2>${fo.map(i => `<details class="card rule"><summary><b>${esc(FU[i].q)}</b></summary>${fundTale(FU[i])}</details>`).join('')}` : ''}
    ${kulturBlock()}`;
 };
+/* короткие истории эпохи: по одной загадке, без ожидания следующего дня */
+let zLast = -1;
+function epoFacts(e) {
+  const ids = FU.map((x, i) => i).filter(i => FU[i].d === '#' + e.id); if (!ids.length) return '';
+  const ok = (S.fund || {}).ok || {}, old = ids.filter(i => ok[i] !== undefined && i !== zLast), cur = ids.includes(zLast) ? zLast : ids.find(i => ok[i] === undefined), more = ids.some(i => ok[i] === undefined);
+  return `<h2 class="sh">Коротко и любопытно · ${ids.filter(i => ok[i] !== undefined).length} из ${ids.length}</h2>${cur === undefined ? '' : fundBox(cur, cur === zLast && more ? '<button class="btn wide" data-act="zmore">Ещё одна загадка</button>' : '')}${old.map(i => `<details class="card rule"><summary><b>${esc(FU[i].q)}</b></summary>${fundTale(FU[i])}</details>`).join('')}`;
+}
 const chargeBar = z => `<div class="zch"><span class="bar"><i class="lo" style="width:${pct(zCharge(), CHARGE)}%"></i></span><small>Молния заряжена на ${zCharge()} из ${CHARGE}. Искры дают уроки, слова и чтение.</small><div class="row"><button class="btn sm" data-act="daily">Зарядить тренировкой</button><button class="btn ghost sm" data-act="zopen" data-id="${z.id}">Прыгнуть сейчас</button></div></div>`;
 function zeitCard() {
   const z = zNext(); if (!z) return `<button class="card task" data-act="go" data-r="reise"><span class="tico">${icon('compass')}</span><span><small>Zeitreise пройдена</small><b>Мой музей и находки</b><em>Вернитесь в любое время</em></span></button>`;
   const ok = zReady(z);
-  return `<button class="card zcard zhome" data-act="${ok ? 'zopen' : 'go'}" data-id="${z.id}" data-r="reise">${poster(z)}<span class="zt"><small>Zeitreise · ${RZ.indexOf(z) + 1} из ${RZ.length}</small><b>${zYear(z)}, ${esc(z.place)}</b><em>${esc(z.hook)}</em>${ok ? '' : `<span class="pbar"><i style="width:${pct(zCharge(), CHARGE)}%"></i></span><em>До прыжка: ${CHARGE - zCharge()} искр</em>`}</span></button>`;
+  return `<button class="card zcard zhome" data-act="${ok ? 'zopen' : 'go'}" data-id="${z.id}" data-r="reise">${poster(z)}<span class="zt"><small>Zeitreise · ${esc(z.ep.t)} · ${z.ep.z.indexOf(z) + 1} из ${z.ep.z.length}</small><b>${zYear(z)}, ${esc(z.place)}</b><em>${esc(z.hook)}</em>${ok ? '' : `<span class="pbar"><i style="width:${pct(zCharge(), CHARGE)}%"></i></span><em>До прыжка: ${CHARGE - zCharge()} искр</em>`}</span></button><button class="link zall-ep" data-act="go" data-r="reise">Все эпохи: ${EPO.filter(e => e !== z.ep).map(e => esc(e.t)).join(', ')}</button>`;
 }
 
 /* ---------- находка дня ---------- */
 const FU = (window.FUNDE || '').trim().split('\n').map(l => { const f = l.split('|'); return {d:f[0], q:f[1], a:f[2], w:f[3].split(';'), t:f[4], de:f[5], ru:f[6]}; });
 function fundToday() {
   const F = S.fund = Object.assign({ok:{}}, S.fund), t = day(); if (F.day === t && FU[F.id]) return F.id;
-  let i = FU.findIndex((x, k) => x.d && x.d === t.slice(5) && F.ok[k] === undefined); if (i < 0) i = FU.findIndex((x, k) => !x.d && F.ok[k] === undefined);
+  let i = FU.findIndex((x, k) => x.d && x.d === t.slice(5) && F.ok[k] === undefined); if (i < 0) i = FU.findIndex((x, k) => !x.d && F.ok[k] === undefined); if (i < 0) i = FU.findIndex((x, k) => x.d[0] === '#' && F.ok[k] === undefined);
   if (i >= 0) { F.day = t; F.id = i; } return i;
 }
 const fundTale = x => `<p>${esc(x.t)}</p><p class="wex"><span class="rde">${tapText(x.de)}</span> ${sayBtn(x.de)}<em>${esc(x.ru)}</em></p>`;
-function fundCard() {
-  const i = fundToday(), x = FU[i]; if (!x) return ''; const a = S.fund.ok[i], done = a !== undefined, o = [x.a, ...x.w], r = i % o.length, op = [...o.slice(r), ...o.slice(0, r)];
-  return `<h2 class="sh">Находка дня</h2><div class="card zf"><b>${esc(x.q)}</b>${done ? `<p class="zfa">${a ? 'Угадали:' : 'Ответ:'} ${esc(x.a)}</p>${fundTale(x)}<p class="mut small">Завтра будет новая загадка.</p>` : `<div class="opts">${op.map(v => `<button class="opt" data-act="zfund" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`}</div>`;
+function fundBox(i, foot) {
+  const x = FU[i], a = ((S.fund || {}).ok || {})[i], done = a !== undefined, o = [x.a, ...x.w], r = (i * 2 + 1) % o.length, op = [...o.slice(r), ...o.slice(0, r)];
+  return `<div class="card zf"><b>${esc(x.q)}</b>${done ? `<p class="zfa">${a ? 'Угадали:' : 'Ответ:'} ${esc(x.a)}</p>${fundTale(x)}${foot}` : `<div class="opts">${op.map(v => `<button class="opt" data-act="zfund" data-i="${i}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`}</div>`;
 }
+function fundCard() { const i = fundToday(); return FU[i] ? `<h2 class="sh">Находка дня</h2>${fundBox(i, '<p class="mut small">Завтра будет новая загадка.</p>')}` : ''; }
 function zeitReport(d) { const l = RZ.filter(z => zd(d)[z.id]), f = Object.values((d.fund || {}).ok || {}); return l.length || f.length ? `<h2 class="sh">История и культура</h2><div class="card"><b>Путешествие во времени: ${l.length} из ${RZ.length}</b>${l.length ? `<ul class="chips">${l.map(z => `<li>${zYear(z)} <span class="mut">${esc(z.place)}</span></li>`).join('')}</ul>` : ''}<p class="mut">Находок о Германии: ${f.length}</p></div>` : ''; }
 function zeitAI(d, L) { const l = RZ.filter(z => zd(d)[z.id]); if (l.length) L.push('- Путешествие по истории Германии, пройдено: ' + l.map(z => `${z.y} ${z.place} (${z.ru})`).join('; ')); }
 
@@ -101,12 +115,14 @@ function zeitAI(d, L) { const l = RZ.filter(z => zd(d)[z.id]); if (l.length) L.p
 function zPairs(z) { const cut = t => strip(t).replace(/[„“”«»]/g, '').split(/(?<=[.!?])\s+/).filter(Boolean), out = []; z.bl.forEach(b => b.s.forEach(q => { const d = cut(q.de), r = cut(q.ru); if (d.length === r.length) d.forEach((x, i) => out.push({de:x, ru:r[i]})); })); const seen = new Set(); return out.filter(x => !seen.has(x.de) && seen.add(x.de)); }
 function zShow() { const y = scrollY; render(); scrollTo(0, y); const e = [...document.querySelectorAll('.zs')].pop(); if (e) { e.classList.add('new'); e.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); } }
 Object.assign(ACT, {
-  zopen(el) { stopAudio(); closePop(); session = {type:'reise', rz:RZB[el.dataset.id], i:0, ans:{}, hint:{}, trb:{}, lvb:{}, seen:{}, earned:0}; if (route() !== 'reise') history.replaceState(null, '', '#reise'); render(); scrollTo(0, 0); },
+  zopen(el) { stopAudio(); closePop(); S.reise = Object.assign({done:{}, base:0}, S.reise, {ep:RZB[el.dataset.id].ep.id}); session = {type:'reise', rz:RZB[el.dataset.id], i:0, ans:{}, hint:{}, trb:{}, lvb:{}, seen:{}, earned:0}; if (route() !== 'reise') history.replaceState(null, '', '#reise'); render(); scrollTo(0, 0); },
   znext() { const s = session; stopAudio(); closePop(); s.i++; zShow(); const x = s.rz.st[s.i]; if (x.k === 'b') playFrom(x.bi); },
   zans(el) { const s = session, i = +el.dataset.i, j = +el.dataset.j, o = s.rz.st[i].o[j]; stopAudio(); if (s.ans[i] === undefined && o.ok) { s.earned += 3; earn(3); } s.ans[i] = j; const y = scrollY; render(); scrollTo(0, y); speak(o.de); const e = document.querySelectorAll('.zq'); const l = [...e].find(q => q.querySelector(`[data-i="${i}"]`)); if (l) { const b = l.getBoundingClientRect(); if (b.bottom > innerHeight - 90) scrollBy({top:b.bottom - innerHeight + 100, behavior:'smooth'}); } },
   zhint(el) { session.hint[el.dataset.i] = 1; const y = scrollY; render(); scrollTo(0, y); },
   zfin() { const s = session, z = s.rz; stopAudio(); closePop(); const D = S.reise = Object.assign({done:{}, base:0}, S.reise); s.nw = !D.done[z.id]; const p = s.nw ? 25 : 5; s.earned += p; earn(p); if (s.nw) { D.done[z.id] = {t:now()}; D.base = S.xp; } save(); s.fin = true; render(); scrollTo(0, 0); },
   zadd() { zWords(session.rz).forEach((id, i) => { if (!S.cards[id] && !S.want[id]) S.want[id] = now() + i; }); save(); render(); toast('Слова в вашем словаре'); },
   ztrain() { const all = zPairs(session.rz), sh = shuffle(all.filter(x => { const n = wordsOf(x.de).length; return n > 2 && n < 9; })), ks = voice ? ['lis', 'build', 'dict', 'build', 'lis'] : ['build', 'build', 'build', 'build', 'build']; runEx('daily', session.rz.t, sh.slice(0, 5).map((x, i) => mkSent(ks[i], x, all))); },
-  zfund(el) { const i = fundToday(), ok = el.dataset.v === FU[i].a; S.fund.ok[i] = ok ? 1 : 0; earn(ok ? 5 : 3); const y = scrollY; render(); scrollTo(0, y); }
+  zfund(el) { const i = +el.dataset.i, ok = el.dataset.v === FU[i].a, F = S.fund = Object.assign({ok:{}}, S.fund); if (F.ok[i] !== undefined) return; F.ok[i] = ok ? 1 : 0; if (route() === 'reise') zLast = i; earn(ok ? 5 : 3); save(); const y = scrollY; render(); scrollTo(0, y); },
+  zmore() { zLast = -1; const y = scrollY; render(); scrollTo(0, y); },
+  zep(el) { zLast = -1; S.reise = Object.assign({done:{}, base:0}, S.reise, {ep:el.dataset.id}); save(); const y = scrollY; render(); scrollTo(0, y); }
 });

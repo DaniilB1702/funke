@@ -57,7 +57,7 @@ function lexBooks() {
 }
 
 /* ---------- слово в тексте → карточка ---------- */
-const BADR = new Set(['aufstand=была открыта', 'Bergen=Берген']);
+const BADR = new Set(['aufstand=была открыта', 'Bergen=Берген', 'Deutsche=Германскую', 'Deutscher=германский']);
 const NOCARD = new Set(['ei']); /* междометия, похожие на слова */
 function resolve(t, sent) {
   if (t.r !== undefined) return t.r;

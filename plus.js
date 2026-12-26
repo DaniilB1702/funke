@@ -319,6 +319,7 @@ SCR.ueben = () => {
   ${readTile()}
   <h2 class="sh">Lesen · «Der rote Koffer»</h2><p class="mut">Детектив в 10 сериях. Язык постепенно усложняется от A1 до A2. Нажимайте на любое слово, чтобы увидеть перевод.</p>
   <div class="eps">${STO.map((y, i) => { const r = S.stories[y.id]; return `<button class="card ep ${r ? 'done' : ''}" data-act="story" data-id="${y.id}"><span class="epn">${r ? '✓' : i + 1}</span><span><b>${esc(y.t)}</b><em>${esc(y.ru)}</em></span><small>${y.lv}</small></button>`; }).join('')}</div>
+  <h2 class="sh">Deutschland entdecken</h2>${zeitCard()}
   ${kulturBlock()}
   <h2 class="sh">Schreiben</h2><p class="mut">Короткие письма и рассказы, как на экзамене. Приложение найдёт частые ошибки и объяснит их.</p>
   <div class="eps">${WRI.map(w => { const r = S.texts[w.id]; return `<button class="card ep ${r ? 'done' : ''}" data-act="write" data-id="${w.id}"><span class="epn">${r ? '✓' : icon('pen')}</span><span><b>${esc(w.t)}</b><em>${esc(w.ru)}</em></span><small>${w.lv}</small></button>`; }).join('')}</div>
@@ -346,12 +347,12 @@ document.addEventListener('input', e => {
 function retention(d) { let n = 0, ok = 0; for (let i = 0; i < 30; i++) { const x = (d.days || {})[day(new Date(Date.now() - i * 864e5))]; if (x) { n += x.wn || 0; ok += x.wok || 0; } } return n >= 5 ? pct(ok, n) : null; }
 function reportPlus(d) {
   const p = v => v == null ? '—' : v + '%', tx = WRI.filter(w => (d.texts || {})[w.id]).sort((a, b) => d.texts[b.id].t - d.texts[a.id].t);
-  return `<h2 class="sh">Навыки</h2><div class="stats four"><div><b>${p(skill(d, 'h'))}</b><span>на слух</span></div><div><b>${p(skill(d, 'sp'))}</b><span>произношение</span></div><div><b>${p(retention(d))}</b><span>помнит слов при повторе</span></div><div><b>${Object.keys(d.stories || {}).length}/${STO.length}</b><span>серий прочитано</span></div></div>${booksReport(d)}
+  return `<h2 class="sh">Навыки</h2><div class="stats four"><div><b>${p(skill(d, 'h'))}</b><span>на слух</span></div><div><b>${p(skill(d, 'sp'))}</b><span>произношение</span></div><div><b>${p(retention(d))}</b><span>помнит слов при повторе</span></div><div><b>${Object.keys(d.stories || {}).length}/${STO.length}</b><span>серий прочитано</span></div></div>${booksReport(d)}${zeitReport(d)}
   ${tx.length ? `<h2 class="sh">Письменные работы</h2>${tx.map(w => `<details class="card rule"><summary><b>${esc(w.t)}</b> ${esc(w.ru)}<span class="gtag">${new Date(d.texts[w.id].t).toLocaleDateString('ru-RU', {day:'numeric', month:'short'})}</span></summary><p class="wtx" lang="de">${esc(d.texts[w.id].text)}</p></details>`).join('')}` : ''}`;
 }
 function aiPlus(d, L) {
   const p = v => v == null ? 'ещё нет данных' : v + '%';
-  L.push('', '## Навыки', `- Аудирование: ${p(skill(d, 'h'))}`, `- Произношение: ${p(skill(d, 'sp'))}`, `- Доля слов, которые вспоминаю при повторении: ${p(retention(d))}`, `- Прочитано серий детектива «Der rote Koffer»: ${Object.keys(d.stories || {}).length} из ${STO.length}`); booksAI(d, L);
+  L.push('', '## Навыки', `- Аудирование: ${p(skill(d, 'h'))}`, `- Произношение: ${p(skill(d, 'sp'))}`, `- Доля слов, которые вспоминаю при повторении: ${p(retention(d))}`, `- Прочитано серий детектива «Der rote Koffer»: ${Object.keys(d.stories || {}).length} из ${STO.length}`); booksAI(d, L); zeitAI(d, L);
   const tx = WRI.filter(w => (d.texts || {})[w.id]).sort((a, b) => d.texts[b.id].t - d.texts[a.id].t).slice(0, 2);
   tx.forEach(w => L.push(`- Мой текст «${w.t}»: ${d.texts[w.id].text}`));
 }

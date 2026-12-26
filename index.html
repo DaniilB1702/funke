@@ -364,6 +364,20 @@ textarea,select,input{font:inherit}
 body.lnight{background:#111;color:#f1f1f1}#pop{color:#111}.lnight .lhead{background:#111}.lnight .lese{--g1:#262626;--g2:#333;--g3:#555;--mut:#a8a8a8;--ink2:#ddd;--red-l:#3a1517}
 .lnight .lese .card{background:#1b1b1b;border-color:#333}.lnight .lese .card.soft{background:#262626}.lnight .lese .seg button[aria-pressed=true]{background:#f1f1f1;color:#111}.lnight .lese .opt{background:#1b1b1b}.lnight .lese .opt.right{background:#f1f1f1;color:#111}.lnight .lese .btn.ghost{background:transparent;color:#f1f1f1;border-color:#777}
 .lnight .lw.lrn{color:#ff6d72}.lnight .lw.sel{background:#f1f1f1;color:#111}.lnight .lw.sel u{color:#444}.lnight .lese .a-der{color:#f1f1f1}.lnight .lese .a-das{background:#f1f1f1;color:#111}.lnight .lese .a-die{color:#ff6d72}.lnight .lib.on{background:#f1f1f1;color:#111}.lnight .lese .pw span{color:#a8a8a8}.lnight .lese .say,.lnight .lese .x,.lnight .lese .lib:not(.on){color:#f1f1f1}
+/* путешествие во времени */
+.pw .a-das{color:#fff}.pw .a-die{color:var(--red)}
+.zp{display:block;width:100%;height:150px}.zcard{padding:0;overflow:hidden;position:relative}.zcard .zt{display:block;padding:12px 16px 14px}.zcard b{display:block;font-size:19px;line-height:1.25}.zcard em{display:block;font-style:normal;color:var(--ink2);font-size:14px}.zt small,.zc small,.zall small,.zlet small{display:block;color:var(--mut);font-size:12.5px;font-weight:700}.zhk{display:block;margin-top:6px}.zcard:disabled{opacity:.75}.zhome{margin-top:10px}.zhome .zp{height:120px}.zt .pbar{margin:9px 0 5px}
+.zslots{display:flex;gap:4px;margin:14px 0}.zslots span{flex:1;aspect-ratio:3/4;display:grid;place-items:center;border-radius:7px;background:var(--g1);color:var(--g3);font-weight:800;font-size:19px}.zslots .on{background:var(--red);color:#fff}
+.zmap{border-left:3px solid var(--ink);margin:20px 0 0 8px;padding-left:18px}.zst{position:relative;padding-bottom:12px}.zst::before{content:'';position:absolute;left:-27px;top:7px;width:15px;height:15px;border-radius:50%;background:var(--g3);border:3px solid #fff}.zst.done::before{background:var(--ink)}.zst.cur::before{background:var(--red)}.zy{display:block;font-weight:800;font-size:22px;margin-bottom:6px}.zst.lock .zy,.zst.lock b{color:var(--mut)}.zst.lock b{font-size:16px}
+.zch{margin:-2px 0 10px}.zch small{display:block;color:var(--mut);margin-top:6px}
+.zhead{margin:0 -16px 6px;background:var(--ink);color:#fff}.zhead>div{padding:12px 16px 16px}.zhead span{color:#c9c9c9;font-weight:600}.zhead h1{font-size:27px;margin:2px 0}.zhead em{font-style:normal;color:#ddd}
+.zs{margin:0 0 14px}.zn{font-size:17px;line-height:1.55;margin-top:14px}.reise .lb{border:0;border-left:4px solid var(--red);background:var(--g0);border-radius:0 14px 14px 0;padding:12px 12px 12px 14px}
+.zq>p:first-child{font-weight:700;margin:0 0 10px}.zq .opt{display:block;width:100%;margin-bottom:8px}.zq .opt em{display:block;font-style:normal;font-size:14px;opacity:.75}.zq .opt.pick{border:2px solid var(--ink);background:var(--g1)}.zre{background:var(--red-l);border-radius:12px;padding:11px 14px;margin:4px 0 6px}
+.zc b{display:block;font-size:18px;margin:2px 0}.zc p{margin:6px 0 0}.zc.ex{background:var(--ink);border-color:var(--ink);color:#fff}.zc.ex small{color:#c9c9c9}
+.zlet{text-align:center;padding:14px 0}.zlet>b{display:block;font-size:110px;line-height:1.1;font-weight:900;color:var(--red)}.zkey{display:block;font-size:26px;font-weight:600}.zkey b{color:var(--red)}.zlet em{font-style:normal;color:var(--mut)}
+.zall{border:2px solid var(--red)}.zall b{font-size:26px;display:block}.zall p{margin:6px 0 0}
+.zf>b{display:block;font-size:17px;line-height:1.35;margin-bottom:10px}.zf p{margin:8px 0 0}.zfa{font-weight:700;color:var(--red)}
+.zs.new{animation:zin .45s ease-out}@keyframes zin{from{opacity:0;transform:translateY(14px)}}@media (prefers-reduced-motion:reduce){.zs.new{animation:none}}
 </style>
 </head>
 <body>
@@ -382,26 +396,28 @@ body.lnight{background:#111;color:#f1f1f1}#pop{color:#111}.lnight .lhead{backgro
 </nav>
 <div id="pop" role="dialog" aria-label="Словарь"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="content.js?v=11"></script>
-<script src="content-more.js?v=11"></script>
-<script src="content-read.js?v=11"></script>
-<script src="content-a2.js?v=11"></script>
-<script src="words-1.js?v=11"></script>
-<script src="words-2.js?v=11"></script>
-<script src="words-3.js?v=11"></script>
-<script src="words-forms.js?v=11"></script>
-<script src="examples-1.js?v=11"></script>
-<script src="examples-2.js?v=11"></script>
-<script src="stories.js?v=11"></script>
-<script src="explain-1.js?v=11"></script>
-<script src="explain-2.js?v=11"></script>
-<script src="books-1.js?v=11"></script>
-<script src="books-2.js?v=11"></script>
-<script src="books-lex.js?v=11"></script>
-<script src="books-parse.js?v=11"></script>
-<script src="app.js?v=11"></script>
-<script src="plus.js?v=11"></script>
-<script src="read.js?v=11"></script>
-<script src="teach.js?v=11"></script>
+<script src="content.js?v=12"></script>
+<script src="content-more.js?v=12"></script>
+<script src="content-read.js?v=12"></script>
+<script src="content-a2.js?v=12"></script>
+<script src="words-1.js?v=12"></script>
+<script src="words-2.js?v=12"></script>
+<script src="words-3.js?v=12"></script>
+<script src="words-forms.js?v=12"></script>
+<script src="examples-1.js?v=12"></script>
+<script src="examples-2.js?v=12"></script>
+<script src="stories.js?v=12"></script>
+<script src="explain-1.js?v=12"></script>
+<script src="explain-2.js?v=12"></script>
+<script src="books-1.js?v=12"></script>
+<script src="books-2.js?v=12"></script>
+<script src="books-lex.js?v=12"></script>
+<script src="books-parse.js?v=12"></script>
+<script src="reise.js?v=12"></script>
+<script src="app.js?v=12"></script>
+<script src="plus.js?v=12"></script>
+<script src="read.js?v=12"></script>
+<script src="zeit.js?v=12"></script>
+<script src="teach.js?v=12"></script>
 </body>
 </html>

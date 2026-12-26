@@ -57,7 +57,7 @@ function lexBooks() {
 }
 
 /* ---------- слово в тексте → карточка ---------- */
-const BADR = new Set(['aufstand=была открыта']);
+const BADR = new Set(['aufstand=была открыта', 'Bergen=Берген']);
 const NOCARD = new Set(['ei']); /* междометия, похожие на слова */
 function resolve(t, sent) {
   if (t.r !== undefined) return t.r;
@@ -75,7 +75,7 @@ const lookupIds = (w, sent) => { const r = lookup(w, sent); return r.part ? [] :
 /* где слово встречается в книгах */
 let OCC = null;
 function occ(id) {
-  if (!OCC) { OCC = {}; LIB.forEach(b => b.ch.forEach((c, ci) => c.bl.forEach((x, bi) => [1, 2, 3].forEach(l => x[l].forEach(s => { const seen = new Set(); s.p.forEach(t => { if (!t.w) return; const r = resolve(t, s.de); if (r && !seen.has(r)) { seen.add(r); (OCC[r] = OCC[r] || []).push({b:b.id, ci, bi, l, s, w:t.w}); } }); }))))); }
+  if (!OCC) { OCC = {}; LIB.concat(window.REISEB || []).forEach(b => b.ch.forEach((c, ci) => c.bl.forEach((x, bi) => [1, 2, 3].forEach(l => x[l].forEach(s => { const seen = new Set(); s.p.forEach(t => { if (!t.w) return; const r = resolve(t, s.de); if (r && !seen.has(r)) { seen.add(r); (OCC[r] = OCC[r] || []).push({b:b.id, ci, bi, l, s, w:t.w}); } }); }))))); }
   return OCC[id] || [];
 }
 const wc = s => wordsOf(s.de).length;
@@ -149,7 +149,7 @@ function ownBlocks(text) {
     return {p, de, ru:''}; })}));
 }
 function curBlocks() {
-  const s = session; if (s.own) return s.obl || (s.obl = ownBlocks(s.own.text));
+  const s = session; if (s.rz) return s.rz.bl; if (s.own) return s.obl || (s.obl = ownBlocks(s.own.text));
   return BK[s.b].ch[s.c].bl.map((x, i) => ({s:x[s.lvb[i] || rd().lv], lv:s.lvb[i] || rd().lv}));
 }
 function sentHTML(s, bi, si) {
@@ -201,7 +201,7 @@ function openBook(id, c, sc) {
 /* чтение вслух подряд, с подсветкой фразы */
 function playFrom(bi, si = 0, one) {
   if (!voice) return; const list = []; curBlocks().forEach((x, i) => x.s.forEach((q, j) => { if (i > bi || i === bi && j >= si) list.push([i, j, q]); }));
-  const me = ++audioTok; speechSynthesis.cancel(); const s = session;
+  const me = ++audioTok; speechSynthesis.cancel(); const s = session; if (s.rz) list.splice(0, list.length, ...list.filter(x => x[0] === bi));
   const clear = () => document.querySelectorAll('.ls.now').forEach(x => x.classList.remove('now'));
   const step = n => {
     clear(); const btn = document.querySelector('.lpi'); if (me !== audioTok || session !== s) return; if (n >= (one ? 1 : list.length)) { if (btn) btn.textContent = '▶'; return; }
@@ -234,7 +234,7 @@ SES.wort = () => {
    <div class="fc open"><div class="flt">${art(w.de)}</div>${sayBtn(w.de)}<hr><div class="fru">${esc(w.ru)}</div>${w.f ? `<p class="wf">${isNoun(w) && /^[A-Za-zÄÖÜäöüß]+$/.test(w.f) ? 'мн. ч.: die ' : ''}${esc(w.f)}</p>` : ''}${why ? `<p class="wwhy">${why}</p>` : ''}</div>
    <div class="row">${c || S.want[s.id] ? `<span class="inw wst">${c ? known(s.id) ? 'Вы знаете это слово' : 'Слово на повторении' : 'В вашем словаре, ждёт первого показа'}</span>` : `<button class="btn" data-act="wadd" data-id="${esc(s.id)}">+ В словарь</button>`}<button class="btn ghost" data-act="wtrain" data-id="${esc(s.id)}">Потренировать сейчас</button></div>
    ${tb ? `<h2 class="sh">${isNoun(w) ? 'Как меняется артикль' : 'Формы'}</h2><div class="card">${tb}</div>` : ''}
-   ${ex || o.length ? `<h2 class="sh">Как употребляют</h2><div class="card">${ex && !o.some(x => x.s.de === ex[0]) ? `<p class="wexr"><span class="rde">${tapText(ex[0])}</span> ${sayBtn(ex[0])}<em>${esc(ex[1])}</em></p>` : ''}${o.map(x => `<p class="wexr"><span class="rde">${tapText(x.s.de)}</span> ${sayBtn(x.s.de)}<em>${esc(x.s.ru)}</em><small>${esc(BK[x.b].t)}, ${LVN[x.l].toLowerCase()}</small></p>`).join('')}</div>` : ''}
+   ${ex || o.length ? `<h2 class="sh">Как употребляют</h2><div class="card">${ex && !o.some(x => x.s.de === ex[0]) ? `<p class="wexr"><span class="rde">${tapText(ex[0])}</span> ${sayBtn(ex[0])}<em>${esc(ex[1])}</em></p>` : ''}${o.map(x => `<p class="wexr"><span class="rde">${tapText(x.s.de)}</span> ${sayBtn(x.s.de)}<em>${esc(x.s.ru)}</em><small>${esc(BK[x.b].t)}${BK[x.b].kind === 'zeit' ? '' : ', ' + LVN[x.l].toLowerCase()}</small></p>`).join('')}</div>` : ''}
    ${fam.length ? `<h2 class="sh">Родственные слова</h2><div class="card">${fam.map(x => wordRow(x.id)).join('')}</div>` : ''}</div>`;
 };
 
@@ -297,7 +297,7 @@ Object.assign(ACT, {
   lset() { keep(() => { session.set = !session.set; }); },
   llb(el) { const b = +el.dataset.b, v = +el.dataset.v; stopAudio(); closePop(); keep(() => { session.lvb[b] = v; }); goBlock(b, 16); },
   ltrb(el) { const b = +el.dataset.b; session.trb[b] = !session.trb[b]; el.closest('.lb').classList.toggle('tr', session.trb[b]); el.textContent = session.trb[b] ? 'Скрыть перевод' : 'Перевод'; },
-  lplay(el) { if (document.querySelector('.ls.now')) { stopAudio(); document.querySelector('.lpi').textContent = '▶'; if (el.dataset.b === undefined) return; } playFrom(el.dataset.b !== undefined ? +el.dataset.b : topBlock()); },
+  lplay(el) { if (document.querySelector('.ls.now')) { stopAudio(); const pi = document.querySelector('.lpi'); if (pi) pi.textContent = '▶'; else return; if (el.dataset.b === undefined) return; } playFrom(el.dataset.b !== undefined ? +el.dataset.b : topBlock()); },
   lsay() { const {s} = session.pw, el = document.querySelector('.lw.sel'), k = el && el.dataset.k.split('.'); if (k) playFrom(+k[0], +k[1], true); else speak(strip(s.de)); },
   ladd(el) {
     let {t, s, id, g} = session.pw;

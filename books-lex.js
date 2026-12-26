@@ -637,6 +637,31 @@ entschieden|решительный||entschiedener
 dahin|туда|
 anderer|другой||andern andere anderes anderen
 zahlen|платить|zahlt, hat gezahlt|zahlen
+der Römer|римлянин|Römer
+der Germane|германец|Germanen|Germanen
+das Schwert|меч|Schwerter
+der Helm|шлем|Helme
+kämpfen|сражаться, бороться|kämpft, hat gekämpft
+das Latein|латынь|
+der Kaiser|император|Kaiser
+der Kaufmann|купец|Kaufleute
+geheim|секретный, тайный|
+der Mönch|монах|Mönche
+der Ritter|рыцарь|Ritter
+die Bibel|Библия|Bibeln
+der König|король|Könige
+Preußen|Пруссия|
+die List|хитрость|Listen
+der Schatz|сокровище|Schätze
+herunterwerfen|сбрасывать вниз|wirft herunter, hat heruntergeworfen
+die Hutnadel|шляпная булавка|Hutnadeln
+das Rohr|труба, трубка|Rohre
+der Mörder|убийца|Mörder
+schweigen|молчать|schweigt, hat geschwiegen
+die Mauer|стена (снаружи)|Mauern
+die Waffe|оружие|Waffen
+der Bürger|гражданин|Bürger
+willkommen|добро пожаловать|
 @treffen|traf trafen trifft
 @finden|fand fanden
 @bringen|brachte brachten

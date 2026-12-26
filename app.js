@@ -17,7 +17,7 @@ const KEY = 'funke-state', ROLE = 'funke-role', CODE = 'funke-code', TCODE = 'fu
 const LOGMAX = 400;
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
-const blank = () => ({name:'Daniil', xp:0, days:{}, streak:0, last:null, cards:{}, lessons:{}, scenes:{}, drills:{}, art:{best:0, miss:{}}, pool:{}, poolDone:0, log:[], goal:40, newPerDay:8, showRu:true, want:{}, expl:{}, stories:{}, texts:{}, tests:{}, skill:{}, rate:.9, ret:.9, books:{}, rd:{}, look:{}, own:{}, t:0});
+const blank = () => ({name:'Daniil', xp:0, days:{}, streak:0, last:null, cards:{}, lessons:{}, scenes:{}, drills:{}, art:{best:0, miss:{}}, pool:{}, poolDone:0, log:[], goal:40, newPerDay:8, showRu:true, want:{}, expl:{}, stories:{}, texts:{}, tests:{}, skill:{}, rate:.9, ret:.9, books:{}, rd:{}, look:{}, own:{}, reise:{done:{}, base:0}, fund:{ok:{}}, t:0});
 const loadS = () => { try { const o = JSON.parse(lsGet(KEY) || 'null'); return o ? Object.assign(blank(), o) : blank(); } catch (e) { return blank(); } };
 let S = loadS();
 let role = lsGet(ROLE) || '';
@@ -275,7 +275,7 @@ let toastT;
 function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2800); }
 
 /* ---------- маршруты ---------- */
-const ROUTES = ['heute', 'weg', 'ueben', 'woerter', 'grammatik', 'ich', 'bericht', 'lesen'];
+const ROUTES = ['heute', 'weg', 'ueben', 'woerter', 'grammatik', 'ich', 'bericht', 'lesen', 'reise'];
 const route = () => { const h = location.hash.slice(1); return ROUTES.includes(h) ? h : 'heute'; };
 const hashCode = () => { const m = location.hash.match(/^#t=([A-Za-z0-9-]+)/); return m ? cleanCode(m[1]) : ''; };
 let session = null, djoin = false;
@@ -302,7 +302,7 @@ function render() {
   head();
   if (session) { B.add('in-session'); view.innerHTML = SES[session.type](); after(); return; }
   const r = route();
-  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-current', t.dataset.r === r || (r === 'bericht' && t.dataset.r === 'ich') || ((r === 'grammatik' || r === 'lesen') && t.dataset.r === 'ueben') ? 'page' : 'false'));
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-current', t.dataset.r === r || (r === 'bericht' && t.dataset.r === 'ich') || (r === 'reise' && t.dataset.r === 'heute') || ((r === 'grammatik' || r === 'lesen') && t.dataset.r === 'ueben') ? 'page' : 'false'));
   view.innerHTML = SCR[r]();
 }
 function after() {
@@ -451,6 +451,8 @@ heute() {
   </section>
   ${isIOS && !standalone ? `<section class="card warnbox"><b>Чтобы прогресс не потерялся</b><p>Откройте страницу в <b>Safari</b> → «Поделиться» → <b>«На экран Домой»</b> и занимайтесь через иконку. Во встроенных браузерах мессенджеров прогресс не сохраняется.</p></section>` : ''}
   <button class="card daily" data-act="daily"><span class="dl">${SPARK(30)}</span><span><b>Тренировка дня</b><em>${dailyInfo()}</em></span><span class="go">Los!</span></button>
+  ${zeitCard()}
+  ${fundCard()}
   <h2 class="sh">На сегодня</h2>
   ${ps ? `<button class="card task hi" data-act="scene" data-id="${ps.id}"><span class="tico">${icon(ps.icon)}</span><span><small>Разговор · урок уже пройден</small><b>${esc(SC[ps.id].t)}</b><em>${esc(SC[ps.id].ru)}</em></span>${stars(0)}</button>` : ''}
   ${Object.keys(S.lessons).length ? '' : xCard()}

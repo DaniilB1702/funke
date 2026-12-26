@@ -48,5 +48,5 @@
     }
     return b;
   }
-  window.LIB = (window.BOOKS || []).map(parse); window.LIBWARN = warn; window.LDEF = D; window.BOOKS = null;
+  window.LIB = (window.BOOKS || []).map(parse); window.LIBWARN = warn; window.LDEF = D; window.LPARSE = parse; window.BOOKS = null;
 })();
